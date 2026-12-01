@@ -679,6 +679,7 @@ static void handle_client(int client_fd, struct sockaddr_in client_addr) {
                     }
                     NSMutableDictionary *respDict = [NSMutableDictionary dictionaryWithDictionary:@{
                         @"ok": @YES,
+                        @"bridgeVersion": @"1.0.1",
                         @"obsOnline": @(obsOnline),
                         @"machineName": mName,
                         @"machineId": mGuid,

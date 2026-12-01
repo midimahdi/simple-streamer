@@ -60,7 +60,7 @@ import {
 // Auto-load .env configuration into memory
 loadConfig();
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 
 /**
  * Compares two semver strings (e.g. '1.1.0' vs '1.0.0').
@@ -303,7 +303,8 @@ export async function handleRequest(req, res) {
   // Application Version Check & Update Endpoint
   if (req.method === 'GET' && pathname === '/api/version') {
     const release = await fetchLatestGitHubRelease();
-    const hasUpdate = isNewerVersion(release.latestVersion, APP_VERSION);
+    const clientVersion = (url.searchParams.get('current') || APP_VERSION).trim();
+    const hasUpdate = isNewerVersion(release.latestVersion, clientVersion);
     const isTestMode = Boolean(process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_'));
     const testDealUrl = 'https://buy.stripe.com/test_14A4gz2MSbG72c431W5EY00';
     const liveDealUrl = process.env.STRIPE_PAYMENT_LINK_URL || 'https://buy.stripe.com/fZuaEXafk39B03W6e85EY02';

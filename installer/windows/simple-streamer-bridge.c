@@ -32,6 +32,7 @@
 
 #define BRIDGE_PORT 45455
 #define DISCOVER_PORT 45456
+#define BRIDGE_VERSION "1.0.1"
 #define MAX_REQ_BYTES (4 * 1024 * 1024)
 
 static CRITICAL_SECTION g_state_lock;
@@ -835,8 +836,8 @@ static void handle_http_client(SOCKET c) {
 
         size_t jcap = 8192 + strlen(dests ? dests : "[]"), jlen = 0;
         char *j = (char *)malloc(jcap);
-        jlen += (size_t)sprintf(j, "{\"ok\":true,\"obsOnline\":%s,\"bridgePort\":%d,\"obsPort\":%d,\"hostIp\":\"%s\",\"machineId\":\"%s\",\"hwid\":\"%s\",\"machineName\":\"",
-            obs_online ? "true" : "false", BRIDGE_PORT, obs_port, lan_ip, mid, mid);
+        jlen += (size_t)sprintf(j, "{\"ok\":true,\"bridgeVersion\":\"%s\",\"obsOnline\":%s,\"bridgePort\":%d,\"obsPort\":%d,\"hostIp\":\"%s\",\"machineId\":\"%s\",\"hwid\":\"%s\",\"machineName\":\"",
+            BRIDGE_VERSION, obs_online ? "true" : "false", BRIDGE_PORT, obs_port, lan_ip, mid, mid);
         json_escape_append(cname, &j, &jlen, &jcap);
         jlen += (size_t)sprintf(j + jlen, "\",\"authToken\":\"");
         json_escape_append(auth_tok, &j, &jlen, &jcap);

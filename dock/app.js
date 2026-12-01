@@ -482,11 +482,51 @@ function updateTextDirection(input) {
  * Application Version & Update Checker
  * -------------------------------------------------------------
  */
-const CURRENT_VERSION = '1.0.0';
+const CURRENT_VERSION = '1.0.1';
+
+function isNewerSemver(remote, local) {
+  if (!remote || !local) return false;
+  const parse = (v) =>
+    String(v)
+      .replace(/^v/i, '')
+      .split('.')
+      .map((n) => parseInt(n, 10) || 0);
+  const r = parse(remote);
+  const l = parse(local);
+  for (let i = 0; i < Math.max(r.length, l.length); i++) {
+    const rv = r[i] || 0;
+    const lv = l[i] || 0;
+    if (rv > lv) return true;
+    if (rv < lv) return false;
+  }
+  return false;
+}
+
+async function detectInstalledAppVersion() {
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 1200);
+    const bRes = await fetch('http://127.0.0.1:45455/remote-config', { mode: 'cors', signal: ctrl.signal });
+    clearTimeout(tid);
+    if (bRes.ok) {
+      const serverHdr = (bRes.headers.get('server') || '').toLowerCase();
+      const cfg = await bRes.json().catch(() => null);
+      if (cfg && cfg.bridgeVersion) {
+        return String(cfg.bridgeVersion).replace(/^v/i, '').trim();
+      }
+      // Legacy PowerShell bridge.ps1 (v1.0.0 and earlier) uses .NET HttpListener (Microsoft-HTTPAPI)
+      if (serverHdr.includes('microsoft-httpapi')) {
+        return '1.0.0';
+      }
+    }
+  } catch (_) {}
+  return CURRENT_VERSION;
+}
 
 async function checkForAppUpdates() {
   try {
-    const res = await fetch(`${state.config.backendUrl}/api/version`);
+    const installedVersion = await detectInstalledAppVersion();
+    const res = await fetch(`${state.config.backendUrl}/api/version?current=${encodeURIComponent(installedVersion)}`);
     if (!res.ok) return;
     const data = await res.json();
     if (data.stripePaymentUrl) {
@@ -498,7 +538,16 @@ async function checkForAppUpdates() {
         renderAccountView();
       }
     }
-    if (!data.ok || !data.hasUpdate) return;
+
+    const needsUpdate = Boolean(
+      data.ok &&
+      data.latestVersion &&
+      isNewerSemver(data.latestVersion, installedVersion)
+    );
+    if (!needsUpdate) {
+      if (el.updateBanner) el.updateBanner.style.display = 'none';
+      return;
+    }
 
     if (sessionStorage.getItem('dismissed_update_version') === data.latestVersion) {
       return;
@@ -508,9 +557,11 @@ async function checkForAppUpdates() {
       el.updateBannerText.innerHTML = `Update available: <strong>v${data.latestVersion}</strong>`;
       const isMac = /Mac|iPhone|iPad/i.test(navigator.userAgent || navigator.platform);
       const downloadUrl = isMac ? data.macDownloadUrl : data.windowsDownloadUrl;
-      el.btnDownloadUpdate.href = downloadUrl || data.releaseUrl || 'https://simple-streamer.bdjlmn.com';
+      const targetUrl = downloadUrl || data.releaseUrl || 'https://simple-streamer.bdjlmn.com';
+      el.btnDownloadUpdate.href = targetUrl;
+      el.btnDownloadUpdate.dataset.externalUrl = targetUrl;
       el.updateBanner.style.display = 'flex';
-      logDiag(`✨ Newer Simple Streamer version available: v${data.latestVersion}`);
+      logDiag(`✨ Newer Simple Streamer version available: v${data.latestVersion} (installed: v${installedVersion})`);
     }
   } catch (_) {
     // Non-fatal, offline resilience
@@ -5567,6 +5618,22 @@ function isLikelyMojibake(incoming, currentLocal) {
   if (ENABLE_PRESENCE_HEARTBEAT) {
     setInterval(heartbeatPresence, 15000);
     setTimeout(heartbeatPresence, 2000);
+  }
+
+  if (el.btnDownloadUpdate) {
+    el.btnDownloadUpdate.addEventListener('click', (e) => {
+      e.preventDefault();
+      const targetUrl = el.btnDownloadUpdate.dataset.externalUrl || el.btnDownloadUpdate.href;
+      if (targetUrl) openExternalUrl(targetUrl);
+    });
+  }
+
+  if (el.btnReinstallBridge) {
+    el.btnReinstallBridge.addEventListener('click', (e) => {
+      e.preventDefault();
+      const targetUrl = el.btnReinstallBridge.href;
+      if (targetUrl) openExternalUrl(targetUrl);
+    });
   }
 
   if (el.btnRetryBridge) {
