@@ -85,6 +85,9 @@ const el = {
   updateBannerText: document.getElementById('updateBannerText'),
   btnDownloadUpdate: document.getElementById('btnDownloadUpdate'),
   btnCloseUpdateBanner: document.getElementById('btnCloseUpdateBanner'),
+  bridgeOfflineBanner: document.getElementById('bridgeOfflineBanner'),
+  btnRetryBridge: document.getElementById('btnRetryBridge'),
+  btnReinstallBridge: document.getElementById('btnReinstallBridge'),
   liveContainer: document.getElementById('liveContainer'),
   liveHeader: document.getElementById('liveHeader'),
   liveTimer: document.getElementById('liveTimer'),
@@ -190,7 +193,56 @@ function logDiag(msg) {
 /**
  * Update Main Action Button state based on OBS connection & system readiness
  */
+let localBridgeOnline = null;
+
+function updateBridgeHealthBanner() {
+  if (!el.bridgeOfflineBanner) return;
+  const enabledCount = (state.destinations || []).filter((d) => d.enabled).length;
+  const shouldWarn = localBridgeOnline === false && enabledCount > 1;
+  if (el.btnReinstallBridge) {
+    const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+    el.btnReinstallBridge.href = isMac
+      ? 'https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.dmg'
+      : 'https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.exe';
+  }
+  el.bridgeOfflineBanner.style.display = shouldWarn ? 'flex' : 'none';
+}
+
+async function checkLocalBridgeHealth(isManual = false) {
+  if (isManual && el.btnRetryBridge) {
+    el.btnRetryBridge.disabled = true;
+    el.btnRetryBridge.textContent = '...';
+  }
+  let alive = false;
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 1500);
+    const res = await fetch('http://127.0.0.1:45455/remote-config', { mode: 'cors', signal: ctrl.signal });
+    clearTimeout(tid);
+    alive = res.ok;
+  } catch (_) {}
+
+  const prev = localBridgeOnline;
+  localBridgeOnline = alive;
+  updateBridgeHealthBanner();
+
+  if (prev !== alive) {
+    if (!alive) {
+      logDiag('Local bridge (127.0.0.1:45455) is offline. Secondary destinations require the bridge to run.');
+    } else if (prev === false) {
+      logDiag('Local bridge (127.0.0.1:45455) reconnected.');
+    }
+  }
+
+  if (isManual && el.btnRetryBridge) {
+    el.btnRetryBridge.disabled = false;
+    el.btnRetryBridge.textContent = 'Retry';
+  }
+  return alive;
+}
+
 function updateActionBtnState() {
+  updateBridgeHealthBanner();
   if (state.isExternalStream) {
     el.actionBtn.disabled = true;
     el.actionBtn.className = 'btn-primary external-live';
@@ -3444,6 +3496,8 @@ async function handleGoLive() {
       bridgeAlive = bRes.ok;
     } catch (_) {}
     if (!bridgeAlive) {
+      localBridgeOnline = false;
+      updateBridgeHealthBanner();
       logDiag('Blocked Go Live: Local bridge (127.0.0.1:45455) is offline with 2+ destinations enabled.');
       showAlert(
         'LOCAL BRIDGE NOT RUNNING',
@@ -3451,6 +3505,8 @@ async function handleGoLive() {
       );
       return;
     }
+    localBridgeOnline = true;
+    updateBridgeHealthBanner();
   }
 
   state.isPreparing = true;
@@ -5512,6 +5568,16 @@ function isLikelyMojibake(incoming, currentLocal) {
     setInterval(heartbeatPresence, 15000);
     setTimeout(heartbeatPresence, 2000);
   }
+
+  if (el.btnRetryBridge) {
+    el.btnRetryBridge.addEventListener('click', () => {
+      checkLocalBridgeHealth(true);
+    });
+  }
+
+  // Proactive startup + periodic local bridge health check (surfaces offline bridge BEFORE Go Live)
+  setTimeout(() => checkLocalBridgeHealth(false), 2500);
+  setInterval(() => checkLocalBridgeHealth(false), 10000);
 
   // Auto-sync evergreen mobile remote to local bridge so on-disk remote.html stays evergreen
   async function syncEvergreenRemoteToBridge() {
