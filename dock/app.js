@@ -4484,7 +4484,16 @@ function startMetricsPolling() {
 
         const primaryDest = state.activeBroadcast.destinations[0];
         if (primaryDest) {
-          if (stats.outputActive) {
+          const cloudEnded =
+            primaryDest.status === 'ended' ||
+            primaryDest.cloudStatus === 'complete' ||
+            primaryDest.cloudStatus === 'ended' ||
+            primaryDest.cloudStatus === 'ENDED' ||
+            primaryDest.cloudStatus === 'VOD';
+          if (cloudEnded) {
+            updateCardBadge(primaryDest.id, 'offline', 'ENDED');
+            primaryDest.isLive = false;
+          } else if (stats.outputActive) {
             if (stats.outputReconnecting) {
               updateCardBadge(primaryDest.id, 'reconnecting', 'RECONNECT');
               primaryDest.isLive = false;
@@ -4657,6 +4666,16 @@ async function pollCloudStatus() {
       } else if (data.youtube.status === 'complete') {
         activeYT.isLive = false;
         updateCardBadge(activeYT.id, 'offline', 'ENDED');
+        if (!activeYT._endedAlerted && activeYT.status !== 'ended' && !state.isEnding) {
+          activeYT._endedAlerted = true;
+          logDiag(`ALERT: YouTube broadcast (${activeYT.broadcastId}) ended unexpectedly while OBS is still streaming.`);
+          showAlert(
+            'YOUTUBE STREAM ENDED',
+            'YouTube marked this broadcast as ENDED while OBS is still running. Check your connection or restart the stream.',
+            [],
+            'error'
+          );
+        }
       }
     }
 

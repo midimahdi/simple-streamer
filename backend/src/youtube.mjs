@@ -180,7 +180,10 @@ export async function createYouTubeBroadcast({
     },
     contentDetails: {
       enableAutoStart: true,
-      enableAutoStop: true,
+      // Keep AutoStop disabled so brief Wi-Fi/ISP RTMP drops never permanently terminate
+      // the broadcast or cause OBS reconnect to spawn an unmanaged stream with old metadata.
+      // Teardown is handled explicitly via /end-live -> endYouTubeBroadcast().
+      enableAutoStop: false,
       recordFromStart: true,
     },
   };
