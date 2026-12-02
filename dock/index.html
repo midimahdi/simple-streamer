@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simple Streamer</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./style.css?v=20261116_2020" />
+  <link rel="stylesheet" href="./style.css?v=20261202_1840" />
 </head>
 <body>
   <div class="top-section">
@@ -122,9 +122,12 @@
         </div>
 
         <!-- Mid-Stream Live Metadata Update Action Bar (Visible only when live & changed) -->
-        <div id="liveMetadataUpdateBar" style="display: none; margin-bottom: 12px;">
-          <button type="button" id="btnUpdateLiveMetadata" class="btn-primary" style="background: #0284c7; font-size: 11px; padding: 8px 12px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; border: none; cursor: pointer; border-radius: 6px; font-weight: 700; color: #fff;">
+        <div id="liveMetadataUpdateBar" style="display: none; gap: 6px; margin-bottom: 12px;">
+          <button type="button" id="btnUpdateLiveMetadata" class="btn-primary" style="background: #0284c7; font-size: 11px; padding: 8px 10px; flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border: none; cursor: pointer; border-radius: 6px; font-weight: 700; color: #fff;">
             <span id="btnUpdateLiveMetadataText" data-i18n="btnUpdateLiveInfo">🔄 Update Live Stream Info</span>
+          </button>
+          <button type="button" id="btnRevertLiveMetadata" title="Revert unsaved title &amp; description changes" style="background: #1e293b; border: 1px solid #475569; color: #cbd5e1; font-size: 11px; padding: 8px 10px; border-radius: 6px; font-weight: 700; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 4px;">
+            ↩ Revert
           </button>
         </div>
 

@@ -179,6 +179,7 @@ const el = {
   liveMetadataUpdateBar: document.getElementById('liveMetadataUpdateBar'),
   btnUpdateLiveMetadata: document.getElementById('btnUpdateLiveMetadata'),
   btnUpdateLiveMetadataText: document.getElementById('btnUpdateLiveMetadataText'),
+  btnRevertLiveMetadata: document.getElementById('btnRevertLiveMetadata'),
 };
 
 /**
@@ -3362,7 +3363,7 @@ function checkLiveMetadataDirty() {
 
   const isPro = Boolean(currentAccountSession && (currentAccountSession.isPro || currentAccountSession.is_founding_member));
   if (isChanged && !isPro) {
-    el.liveMetadataUpdateBar.style.display = 'block';
+    el.liveMetadataUpdateBar.style.display = 'flex';
     if (el.btnUpdateLiveMetadata) {
       el.btnUpdateLiveMetadata.disabled = false;
       el.btnUpdateLiveMetadata.style.opacity = '0.9';
@@ -3374,7 +3375,7 @@ function checkLiveMetadataDirty() {
     return;
   }
 
-  el.liveMetadataUpdateBar.style.display = isChanged ? 'block' : 'none';
+  el.liveMetadataUpdateBar.style.display = isChanged ? 'flex' : 'none';
   if (el.btnUpdateLiveMetadata) {
     el.btnUpdateLiveMetadata.disabled = false;
     el.btnUpdateLiveMetadata.style.opacity = '1';
@@ -3383,6 +3384,20 @@ function checkLiveMetadataDirty() {
   if (el.btnUpdateLiveMetadataText) {
     el.btnUpdateLiveMetadataText.textContent = t('btnUpdateLiveInfo');
   }
+}
+
+function handleRevertLiveMetadata() {
+  if (!state.isStreaming || !state.activeBroadcast) return;
+  if (el.lessonTitle) {
+    el.lessonTitle.value = state.activeBroadcast.title || '';
+    updateTitleCounter();
+  }
+  if (el.lessonDescription) {
+    el.lessonDescription.value = state.activeBroadcast.description || '';
+    updateTextDirection(el.lessonDescription);
+  }
+  checkLiveMetadataDirty();
+  logDiag('↩ Reverted unsaved live title & description changes.');
 }
 
 /**
@@ -5302,6 +5317,11 @@ function initEvents() {
   if (el.btnUpdateLiveMetadata) {
     el.btnUpdateLiveMetadata.onclick = () => {
       handleUpdateLiveMetadata();
+    };
+  }
+  if (el.btnRevertLiveMetadata) {
+    el.btnRevertLiveMetadata.onclick = () => {
+      handleRevertLiveMetadata();
     };
   }
 

@@ -493,10 +493,13 @@ input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:f
   border-radius: var(--radius-md);
   padding: 8px 12px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  row-gap: 6px;
+  column-gap: 8px;
   min-width: 0;
+  overflow: hidden;
   transition: all 0.2s ease;
 }
 
@@ -507,8 +510,9 @@ input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:f
   font-size: 11.5px;
   font-weight: 700;
   color: var(--text-primary);
-  min-width: 0;
-  flex: 1;
+  min-width: 110px;
+  flex: 1 1 130px;
+  overflow: hidden;
 }
 
 .platform-live-name {
@@ -520,9 +524,12 @@ input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:f
 
 .platform-live-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
-  flex-shrink: 0;
+  margin-left: auto;
+  max-width: 100%;
 }
 
 .btn-retry-platform {
