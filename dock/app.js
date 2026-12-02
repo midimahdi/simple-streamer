@@ -3610,19 +3610,27 @@ async function handleGoLive() {
     return;
   }
 
-  // Pre-flight check: multi-destination streaming requires the local bridge (:45455) to configure secondary outputs
+  // Pre-flight check (parallel): multi-destination streaming requires local bridge (:45455) + native OBS plugin
   if (enabledTargets.length > 1) {
-    let bridgeAlive = false;
-    try {
-      const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 1500);
-      const bRes = await fetch('http://127.0.0.1:45455/remote-config', { mode: 'cors', signal: ctrl.signal });
-      clearTimeout(tid);
-      bridgeAlive = bRes.ok;
-    } catch (_) {}
+    const [bridgeAlive, pluginOk] = await Promise.all([
+      (async () => {
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 1500);
+          const bRes = await fetch('http://127.0.0.1:45455/remote-config', { mode: 'cors', signal: ctrl.signal });
+          clearTimeout(tid);
+          return bRes.ok;
+        } catch (_) {
+          return false;
+        }
+      })(),
+      checkObsPluginLoaded(),
+    ]);
+
+    localBridgeOnline = bridgeAlive;
+    updateBridgeHealthBanner();
+
     if (!bridgeAlive) {
-      localBridgeOnline = false;
-      updateBridgeHealthBanner();
       logDiag('Blocked Go Live: Local bridge (127.0.0.1:45455) is offline with 2+ destinations enabled.');
       showAlert(
         'LOCAL BRIDGE NOT RUNNING',
@@ -3630,9 +3638,6 @@ async function handleGoLive() {
       );
       return;
     }
-    localBridgeOnline = true;
-    const pluginOk = await checkObsPluginLoaded();
-    updateBridgeHealthBanner();
     if (pluginOk === false) {
       logDiag('Blocked Go Live: OBS native multi-output plugin (simple-streamer) is not loaded in OBS.');
       showAlert(
@@ -3840,67 +3845,73 @@ async function handleGoLive() {
     showAlert('PARTIAL STREAM START', `Live on ${successfulDests.length} target(s). Failed: ${failedNames} (${failedDests[0].error})`);
   }
 
-  // 1. Primary Output configured directly in OBS
-  await backupOriginalStreamServiceSettings();
+  // 1 & 2. Configure Primary Output (OBS) and Secondary Outputs (Bridge) in parallel for fastest start
   const primary = successfulDests[0];
-  logDiag(`Configuring OBS Primary Stream: ${primary.name || primary.platform} (${primary.serverUrl})`);
-  try {
-    await state.obs.call('SetStreamServiceSettings', {
-      streamServiceType: 'rtmp_custom',
-      streamServiceSettings: {
-        server: primary.serverUrl,
-        key: primary.streamKey,
-        use_auth: false,
-      },
-    });
-  } catch (err) {
-    logDiag(`Warning setting stream service: ${err.message}`);
-  }
-
-  // 2. Secondary Outputs configured in C native plugin via local bridge
   const secondaries = successfulDests.slice(1);
   let bridgeSaveError = null;
-  if (secondaries.length > 0) {
-    logDiag(`Configuring ${secondaries.length} secondary output(s) in native plugin...`);
+
+  const configurePrimary = async () => {
+    await backupOriginalStreamServiceSettings();
+    logDiag(`Configuring OBS Primary Stream: ${primary.name || primary.platform} (${primary.serverUrl})`);
     try {
-      const saveRes = await fetch('http://127.0.0.1:45455/save-destinations', {
+      await state.obs.call('SetStreamServiceSettings', {
+        streamServiceType: 'rtmp_custom',
+        streamServiceSettings: {
+          server: primary.serverUrl,
+          key: primary.streamKey,
+          use_auth: false,
+        },
+      });
+    } catch (err) {
+      logDiag(`Warning setting stream service: ${err.message}`);
+    }
+  };
+
+  const configureSecondaries = async () => {
+    if (secondaries.length > 0) {
+      logDiag(`Configuring ${secondaries.length} secondary output(s) in native plugin...`);
+      try {
+        const saveRes = await fetch('http://127.0.0.1:45455/save-destinations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            armed: true,
+            outputs: secondaries.map((s) => {
+              let server = s.serverUrl;
+              if (s.platform === 'kick' && server && !server.includes('/app')) {
+                server = server.replace(/\/+$/, '') + ':443/app';
+              }
+              return {
+                id: s.id,
+                name: s.name || s.platform,
+                server,
+                key: s.streamKey,
+                enabled: true,
+              };
+            }),
+          }),
+          mode: 'cors',
+        });
+        if (!saveRes.ok) bridgeSaveError = `Bridge returned HTTP ${saveRes.status}`;
+      } catch (e) {
+        bridgeSaveError = e.message || 'Local bridge unreachable';
+        logDiag(`Secondary bridge error: ${bridgeSaveError}`);
+      }
+      if (bridgeSaveError) {
+        showAlert('SECONDARY OUTPUTS FAILED', `Local bridge error (${bridgeSaveError}). Secondary destinations will not transmit.`);
+      }
+    } else {
+      // Disable and disarm secondary plugin if only 1 target
+      fetch('http://127.0.0.1:45455/save-destinations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          armed: true,
-          outputs: secondaries.map((s, idx) => {
-            let server = s.serverUrl;
-            if (s.platform === 'kick' && server && !server.includes('/app')) {
-              server = server.replace(/\/+$/, '') + ':443/app';
-            }
-            return {
-              id: s.id,
-              name: s.name || s.platform,
-              server,
-              key: s.streamKey,
-              enabled: true,
-            };
-          }),
-        }),
+        body: JSON.stringify({ armed: false, outputs: [] }),
         mode: 'cors',
-      });
-      if (!saveRes.ok) bridgeSaveError = `Bridge returned HTTP ${saveRes.status}`;
-    } catch (e) {
-      bridgeSaveError = e.message || 'Local bridge unreachable';
-      logDiag(`Secondary bridge error: ${bridgeSaveError}`);
+      }).catch(() => {});
     }
-    if (bridgeSaveError) {
-      showAlert('SECONDARY OUTPUTS FAILED', `Local bridge error (${bridgeSaveError}). Secondary destinations will not transmit.`);
-    }
-  } else {
-    // Disable and disarm secondary plugin if only 1 target
-    fetch('http://127.0.0.1:45455/save-destinations', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ armed: false, outputs: [] }),
-      mode: 'cors',
-    }).catch(() => {});
-  }
+  };
+
+  await Promise.all([configurePrimary(), configureSecondaries()]);
 
   // 3. Populate state.activeBroadcast BEFORE triggering OBS start so that any
   // instantaneous StreamStateChanged events have immediate access to destination cards.
@@ -3948,7 +3959,35 @@ async function handleGoLive() {
           }
         } catch (_) {}
       }
-    }, 4000);
+    }, 2500);
+
+    // Safety watchdog: never leave button stuck at "CONNECTING TO RTMP..." if OBS handshake stalls
+    setTimeout(async () => {
+      if (state.isPreparing && !state.isStreaming) {
+        let stillActive = false;
+        try {
+          const status = await state.obs?.call('GetStreamStatus');
+          stillActive = Boolean(status?.outputActive);
+        } catch (_) {}
+        if (stillActive) {
+          state.isPreparing = false;
+          setLiveUI(true);
+        } else {
+          state.isPreparing = false;
+          state.isManagedStream = false;
+          sessionStorage.removeItem('simple_streamer_stream_managed');
+          updateActionBtnState();
+          setTimeout(restoreOriginalStreamServiceSettings, 500);
+          logDiag('RTMP connection timed out after 32s. Resetting Go Live button.');
+          showAlert(
+            'RTMP CONNECTION TIMED OUT',
+            'OBS could not connect to the streaming server in time (network/ISP stall). Check your internet connection and retry.',
+            [{ label: 'RETRY', onClick: () => handleGoLive() }],
+            'error'
+          );
+        }
+      }
+    }, 32000);
   } catch (err) {
     sessionStorage.removeItem('simple_streamer_stream_managed');
     state.isManagedStream = false;
@@ -5329,6 +5368,23 @@ function initEvents() {
   state.obs.on('StreamStateChanged', (data) => {
     const stateStr = data.outputState || '';
     logDiag(`OBS StreamStateChanged: active=${data.outputActive}, state=${stateStr}`);
+
+    // 0. If OBS stops while we were still preparing/connecting to RTMP, immediately unlock the button
+    if (stateStr === 'OBS_WEBSOCKET_OUTPUT_STOPPED' && state.isPreparing && !state.isStreaming) {
+      state.isPreparing = false;
+      state.isManagedStream = false;
+      sessionStorage.removeItem('simple_streamer_stream_managed');
+      updateActionBtnState();
+      setTimeout(restoreOriginalStreamServiceSettings, 500);
+      logDiag('OBS stopped during RTMP handshake. Go Live button unlocked.');
+      showAlert(
+        'RTMP CONNECTION FAILED',
+        'OBS could not connect to the streaming server (network/ISP stall or rejected handshake). Click Retry to try again.',
+        [{ label: 'RETRY', onClick: () => handleGoLive() }],
+        'error'
+      );
+      return;
+    }
 
     // 1. If OBS is starting up or reconnecting, or we are still preparing the stream:
     if (

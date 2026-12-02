@@ -166,20 +166,27 @@ export async function createYouTubeBroadcast({
   const token = await getAccessToken(refreshToken);
 
   // 0. Pre-flight: close any leftover active broadcast still bound to this streamId
-  // (protects against power cuts or OBS crashes when enableAutoStop is false)
+  // (protects against power cuts or OBS crashes when enableAutoStop is false; 2.5s timeout so Go Live stays fast)
   try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 2500);
     const activeRes = await fetch(
       `${YT_API_BASE}/liveBroadcasts?broadcastStatus=active&part=id,contentDetails`,
-      { headers: { Authorization: `Bearer ${token}` } }
+      { headers: { Authorization: `Bearer ${token}` }, signal: ctrl.signal }
     );
+    clearTimeout(tid);
     if (activeRes.ok) {
       const activeData = await activeRes.json();
       const stale = (activeData.items || []).filter(
         (b) => b.contentDetails?.boundStreamId === streamId
       );
-      for (const b of stale) {
-        console.log(`[YouTube] Closing stale active broadcast ${b.id} bound to ${streamId} before starting new broadcast.`);
-        await endYouTubeBroadcast(b.id, refreshToken);
+      if (stale.length > 0) {
+        await Promise.all(
+          stale.map((b) => {
+            console.log(`[YouTube] Closing stale active broadcast ${b.id} bound to ${streamId} before starting new broadcast.`);
+            return endYouTubeBroadcast(b.id, refreshToken);
+          })
+        );
       }
     }
   } catch (cleanupErr) {
