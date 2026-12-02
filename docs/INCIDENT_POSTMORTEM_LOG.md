@@ -530,3 +530,122 @@ Single destination to YouTube succeeded. When both Facebook and YouTube were sel
 
 
 
+
+
+## 24. GitHub `/releases/latest` Serving Stale `v1.0.0` (Legacy PowerShell Bridge) & Late Bridge Offline Detection (2026-12-01 18:48)
+
+### What Happened
+- Opening OBS on the mosque Windows 10 PC and clicking **Go Live** failed with `LOCAL BRIDGE NOT RUNNING`, requiring a reinstall mid-prep.
+- Even after reinstalling from the download link, the mosque PC remained on the legacy PowerShell `bridge.ps1` (`Server: Microsoft-HTTPAPI/2.0`, PowerShell `ConvertTo-Json` formatting) instead of the native C `simple-streamer-bridge.exe` and the OBS-startup auto-launch DLL (`ensure_bridge_running()`).
+- In addition, the bridge offline warning only appeared after clicking **Go Live** instead of immediately when OBS opened.
+
+### Root Causes
+1. **GitHub `/releases/latest` Tag vs. Latest Release Mismatch**:
+   - Download links pointed to `/releases/latest/download/SimpleStreamer-Setup.exe`, which GitHub resolves to the release marked **`Latest`** (`v1.0.0`, published `2026-11-21` before commits `86724c1` and `965e867`).
+   - CI was uploading new builds to a tag literally named `latest` (`/releases/download/latest/...`), which GitHub did not serve under `/releases/latest/`.
+2. **Pre-Flight Bridge Check Only Inside `handleGoLive()`**:
+   - Startup `fetch('http://127.0.0.1:45455/remote-config')` calls in `dock/app.js` silently swallowed errors with `.catch(() => {})` rather than surfacing a banner.
+
+### Permanent Architectural Fixes
+1. **Versioned Release Pipeline (`make_latest: true`)**:
+   - Updated `.github/workflows/build-plugin.yml` so pushing versioned `v*` tags publishes them with `make_latest: true` while `main` updates the continuous `latest` tag with `make_latest: false`.
+   - Published `v1.0.1` (and later `v1.0.2`) as `Latest`.
+2. **Proactive Startup + 10s Periodic Bridge Health Banner**:
+   - Added `#bridgeOfflineBanner` in `dock/index.html` and `checkLocalBridgeHealth()` in `dock/app.js` (2.5s post-boot grace period + 10s interval) with **Retry** and **Reinstall** buttons.
+3. **Dynamic Version Check & System Browser Update Link (`2026-12-01 19:45`, commit `5322296`, Cloud Run `00066-ckk`)**:
+   - Added `bridgeVersion` to `/remote-config` in both `simple-streamer-bridge.c` and `simple-streamer-bridge.m`, added `detectInstalledAppVersion()` in `dock/app.js` (including legacy `Microsoft-HTTPAPI` detection → `1.0.0`), updated `/api/version` to accept `?current=<ver>`, and wired `#btnDownloadUpdate` + `#btnReinstallBridge` through `openExternalUrl()` so links open in the OS browser instead of OBS's internal browser.
+
+
+## 25. YouTube Premature Termination on Brief RTMP Drop + 38s Zombie Broadcast with Old Title (2026-12-01 20:50)
+
+### What Happened
+- During a 42-minute mosque lesson, Facebook streamed the entire 42 minutes cleanly, while YouTube split into two broken videos: the real broadcast (`eIrYnP6Z_T4`) ended after 6m 51s (`17:13:50Z`–`17:20:42Z`), and 1m 44s later a 38-second YouTube live (`JkaPfHrJN_k`) appeared with the **wrong title and description** (copied from a previous Nov 25 lesson).
+- Throughout the remaining 35 minutes, the OBS dock kept showing YouTube as green `LIVE`.
+
+### Root Causes
+1. **`enableAutoStop: true` in `backend/src/youtube.mjs`**:
+   - On a brief Wi-Fi/4G RTMP drop at `17:20:42Z`, YouTube permanently transitioned `eIrYnP6Z_T4` to `complete`.
+   - When OBS auto-reconnected to the permanent YouTube stream key at `17:22:26Z`, YouTube had no active bound broadcast and auto-spawned an unmanaged zombie broadcast (`JkaPfHrJN_k`) using YouTube Studio's last saved default metadata from Nov 25.
+2. **Dock `startMetricsPolling()` Overwriting Cloud `ENDED` Back to `LIVE`**:
+   - Every 1.5–2 seconds, `startMetricsPolling()` checked only local OBS `stats.outputActive` and overwrote `primaryDest`'s badge back to green `LIVE` even after `pollCloudStatus()` reported `complete`.
+
+### Permanent Architectural Fixes
+1. **Disabled YouTube `enableAutoStop` + Pre-Flight Stale Broadcast Cleanup**:
+   - Set `enableAutoStop: false` in `backend/src/youtube.mjs` (commit `45cea94`, Cloud Run `00067-lfq`) so brief RTMP drops never kill the YouTube broadcast; OBS reconnects seamlessly into the same broadcast, and `/end-live` explicitly transitions it to `complete` on teardown.
+   - Added a 2.5s-timeout pre-flight check in `createYouTubeBroadcast()` (`2026-12-02`, commits `b277a3a` / `3ffdbd3`) that automatically closes any leftover `active` broadcast bound to the same `streamId` (protecting against power cuts or OBS crashes).
+2. **Never Mask `ENDED` as `LIVE` + Immediate Alert**:
+   - Updated `startMetricsPolling()` in `dock/app.js` to preserve `ENDED` when `cloudStatus` is `complete`/`ended`/`VOD`, and added an immediate `YOUTUBE STREAM ENDED` error alert in `pollCloudStatus()`.
+   - Field-verified on `2026-12-02`: a 37m+ mosque lesson survived an early network dip (2,455 dropped frames) on a single continuous YouTube broadcast with zero disconnects or zombie streams.
+
+
+## 26. Windows `PLUGIN NOT RUNNING` on OBS 29.1.3 After Installing `v1.0.1` (2026-12-02 18:36)
+
+### What Happened
+- After installing `v1.0.1` on the mosque Windows 10 PC (OBS 29.1.3), YouTube streamed as primary but Facebook failed with `PLUGIN NOT RUNNING`.
+- Read-only OBS WebSocket inspection (`GetHotkeyList`) confirmed `simple_streamer.sync_outputs` was absent — `simple-streamer.dll` was not loaded in OBS at all.
+
+### Root Causes
+1. **Unsupported Windows Plugin Directory for OBS 29.1.3**:
+   - `SimpleStreamer-Setup.iss` installed `simple-streamer.dll` only to `{userappdata}\obs-studio\plugins\simple-streamer\bin\64bit`, which OBS 29.1.3 on Windows does not scan.
+   - Simultaneously, `ssPostInstall` deleted the previously working copy in `C:\Program Files\obs-studio\obs-plugins\64bit\simple-streamer.dll`.
+2. **No Pre-Flight OBS Plugin Check in Dock**:
+   - The dock checked local bridge `:45455` liveness before Go Live, but did not verify whether `simple-streamer.dll` was actually loaded inside OBS.
+
+### Permanent Architectural Fixes
+1. **Official OBS 28–32+ System Plugin Path**:
+   - Updated `installer/windows/SimpleStreamer-Setup.iss` (`PrivilegesRequired=admin`, release `v1.0.2`) to install `simple-streamer.dll` to `{commonappdata}\obs-studio\plugins\simple-streamer\bin\64bit` (`C:\ProgramData\obs-studio\plugins\simple-streamer\bin\64bit\`) and clean up stale copies in `Program Files` and `%APPDATA%`.
+2. **Pre-Flight OBS Plugin Detection**:
+   - Added `checkObsPluginLoaded()` in `dock/app.js` querying `GetHotkeyList` for `simple_streamer.sync_outputs` on startup, every 10s, and before Go Live — displaying a warning banner immediately on OBS launch and blocking multi-stream Go Live if the native DLL is missing.
+3. **Verified on Mosque PC (`2026-12-02 19:24`)**:
+   - Confirmed `OBS_VER: 29.1.3`, `BRIDGE_VER: 1.0.2`, `SIMPLE_STREAMER_HOTKEYS: ['simple_streamer.sync_outputs']`, and live dual-stream (YouTube + Facebook) succeeded cleanly.
+
+
+## 27. Preset / Template Deletion Reverting After 1 Second (2026-12-02 18:36)
+
+### What Happened
+- Deleting a saved broadcast template in the OBS dock removed it for ~1 second before it immediately reappeared in the dropdown.
+
+### Root Causes
+- `handleTemplateSelect` (`__delete__`) removed the preset from `localStorage` and called `syncPresetsWithCloud(false)`, which POSTed only the remaining array to `/presets/cloud`.
+- `/presets/cloud` ran a union merge (`mergePresets(existing, incoming)` in `backend/src/auth.mjs`) against Supabase `profiles.broadcast_presets`, resurrecting the deleted preset and overwriting `localStorage`.
+
+### Permanent Architectural Fixes
+- Added `deletedIds` tombstone tracking (`simple_streamer_deleted_presets` in `localStorage`) in `dock/app.js`, passed `deletedIds` to `POST /presets/cloud`, and updated `mergePresets(existing, incoming, deletedIds)` in `backend/src/auth.mjs` + `backend/src/index.mjs` to permanently exclude deleted IDs before saving to Supabase.
+- Verified with automated unit tests and confirmed working on the mosque PC (`2026-12-02 19:29`).
+
+
+## 28. Windows Installer Blocking Upgrades with "Close All Instances" Prompt (2026-12-02 19:17)
+
+### What Happened
+- Running `SimpleStreamer-Setup.exe` to upgrade from `v1.0.1` to `v1.0.2` after closing OBS still popped up *"Setup has detected that Simple Streamer is currently running. Please close all instances of it now"*, blocking normal non-technical users.
+
+### Root Causes
+- `SimpleStreamer-Setup.iss` declared `AppMutex=Local\SimpleStreamerBridgeMutex`, which Inno Setup checks **before** `PrepareToInstall()` runs `taskkill /F /IM simple-streamer-bridge.exe`.
+
+### Permanent Architectural Fixes
+- Removed `AppMutex=Local\SimpleStreamerBridgeMutex`, added `CloseApplications=no`, added `Sleep(400)` after `taskkill.exe` in `PrepareToInstall()`, and added `restartreplace` flags on `simple-streamer-bridge.exe` and `simple-streamer.dll` (commit `a3f8cfa`, re-published into `v1.0.2`).
+- Confirmed seamless 1-click upgrade on the mosque PC with zero prompts (`2026-12-02 19:24`).
+
+
+## 29. Dock UI Overflow, Stuck `CONNECTING TO RTMP...` Button & Transient Secondary Startup Flash (2026-12-02 19:49)
+
+### What Happened
+1. On narrow OBS docks, `.platform-live-card` forced `[↻ Retry]` + `[⏹ Stop]` + `[• PLUGIN NOT RUNNING]` onto a single non-wrapping row, squeezing the Facebook page name to `0px` (flashing in/out every ~10s) and overflowing the card border.
+2. When a transient mosque 4G/ISP stall timed out the YouTube RTMP handshake (~30s), the **GO LIVE** button stayed permanently stuck on `CONNECTING TO RTMP...`.
+3. When dual-streaming started cleanly, Facebook briefly flashed offline / showed **Retry** before settling to `LIVE`.
+
+### Root Causes
+1. `.platform-live-card` lacked `flex-wrap: wrap` and `.platform-live-title` had `min-width: 0` while `.platform-live-actions` had `flex-shrink: 0`.
+2. In `StreamStateChanged`, `if (... || state.isPreparing) { ... return; }` swallowed `OBS_WEBSOCKET_OUTPUT_STOPPED` whenever OBS failed during RTMP handshake, leaving `state.isPreparing = true` forever.
+3. `startMetricsPolling()` waited 1.5s for its first local OBS output poll while `state.lastCloudPoll = 0` triggered `pollCloudStatus()` immediately at `t = 1.5s`, catching transient Meta Graph API warm-up errors and flashing `ERROR` + `↻ Retry`.
+
+### Permanent Architectural Fixes
+1. **Wrapped Live Cards + Revert Metadata Button (`6e5e489`, Cloud Run `00069-b9t`):**
+   - Enabled `flex-wrap: wrap` on `.platform-live-card` with `min-width: 110px` on `.platform-live-title` and `flex-wrap: wrap; margin-left: auto` on `.platform-live-actions` (cache-busted `style.css?v=20261202_1840`).
+   - Added `↩ Revert` (`#btnRevertLiveMetadata`) beside `🔄 Update Live Stream Info` to restore active broadcast title/description.
+2. **RTMP Failure Recovery + Parallelized Go Live (`3ffdbd3`, Cloud Run `00070-9v2`):**
+   - Handled `OBS_WEBSOCKET_OUTPUT_STOPPED` while `state.isPreparing` + added a 32s watchdog to immediately unlock **GO LIVE**, restore OBS stream settings, and present a 1-click **RETRY** alert.
+   - Parallelized pre-flight bridge + plugin checks and OBS primary + bridge secondary configuration (`Promise.all`) for faster stream start.
+3. **Smooth Secondary Startup Transition (`5df265a`, Cloud Run `00071-kqs`):**
+   - Executed the first OBS output poll immediately (`0ms`), deferred the first cloud poll by 9s, and ignored transient Facebook Graph API errors during the first 20s ramp-up.
+   - Field-verified live on the mosque PC (`2026-12-02 19:52`): clean dual-stream start with zero offline/Retry flash.
