@@ -5,13 +5,13 @@
 [Setup]
 AppId={{8D6B4A2E-5C3F-4B8E-9A1D-7E3F2B1A09C4}
 AppName=Simple Streamer
-AppVersion=2.2.0
-AppVerName=Simple Streamer 2.2.0
+AppVersion=1.0.2
+AppVerName=Simple Streamer 1.0.2
 AppPublisher=MAHDI DIGITAL LLC
 AppPublisherURL=https://simple-streamer.bdjlmn.com
 AppSupportURL=https://github.com/midimahdi/simple-streamer/issues
 AppUpdatesURL=https://github.com/midimahdi/simple-streamer/releases/latest
-VersionInfoVersion=2.2.0.0
+VersionInfoVersion=1.0.2.0
 VersionInfoCompany=MAHDI DIGITAL LLC
 VersionInfoDescription=Simple Streamer Multi-Output Plugin & Control Dock Installer
 DefaultDirName={localappdata}\SimpleStreamer
@@ -20,8 +20,7 @@ OutputDir=..\..\dist
 OutputBaseFilename=SimpleStreamer-Setup
 Compression=lzma2/normal
 SolidCompression=yes
-PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+PrivilegesRequired=admin
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 ArchitecturesInstallIn64BitMode=x64
@@ -33,7 +32,8 @@ Source: "..\..\dist\simple-streamer-bridge.exe"; DestDir: "{app}"; Flags: ignore
 Source: "..\..\dock\*"; DestDir: "{app}\dock"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\dock\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\dock\*"; DestDir: "{userappdata}\obs-studio\plugin_config\simple-streamer"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\..\plugin\build\x64\simple-streamer.dll"; DestDir: "{userappdata}\obs-studio\plugins\simple-streamer\bin\64bit"; Flags: ignoreversion skipifsourcedoesntexist
+; Official OBS Studio 28/29/30+ Windows plugin path (C:\ProgramData\obs-studio\plugins\simple-streamer\bin\64bit)
+Source: "..\..\plugin\build\x64\simple-streamer.dll"; DestDir: "{commonappdata}\obs-studio\plugins\simple-streamer\bin\64bit"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\..\plugin\build\x64\simple-streamer.dll"; DestDir: "{app}\plugin\64bit"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
@@ -136,6 +136,8 @@ begin
 
     if FileExists('C:\Program Files\obs-studio\obs-plugins\64bit\simple-streamer.dll') then
       DeleteFile('C:\Program Files\obs-studio\obs-plugins\64bit\simple-streamer.dll');
+    if DirExists(ObsDir + '\plugins\simple-streamer') then
+      DelTree(ObsDir + '\plugins\simple-streamer', True, True, True);
     if FileExists(ExpandConstant('{app}\bridge.vbs')) then
       DeleteFile(ExpandConstant('{app}\bridge.vbs'));
     if FileExists(ExpandConstant('{app}\bridge.ps1')) then
@@ -202,6 +204,10 @@ begin
 
     if FileExists('C:\Program Files\obs-studio\obs-plugins\64bit\simple-streamer.dll') then
       DeleteFile('C:\Program Files\obs-studio\obs-plugins\64bit\simple-streamer.dll');
+    if DirExists(ObsDir + '\plugins\simple-streamer') then
+      DelTree(ObsDir + '\plugins\simple-streamer', True, True, True);
+    if DirExists(ExpandConstant('{commonappdata}\obs-studio\plugins\simple-streamer')) then
+      DelTree(ExpandConstant('{commonappdata}\obs-studio\plugins\simple-streamer'), True, True, True);
 
     DelTree(ExpandConstant('{app}'), True, True, True);
     Exec('netsh.exe', 'advfirewall firewall delete rule name="Simple Streamer Bridge"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);

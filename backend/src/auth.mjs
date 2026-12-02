@@ -351,11 +351,12 @@ export function isAutomatedOAuthRequested(body) {
  * @param {Array} listB
  * @returns {Array}
  */
-export function mergePresets(listA = [], listB = []) {
+export function mergePresets(listA = [], listB = [], deletedIds = []) {
+  const deletedSet = new Set(Array.isArray(deletedIds) ? deletedIds.filter(Boolean) : []);
   const map = new Map();
   const all = [...(Array.isArray(listA) ? listA : []), ...(Array.isArray(listB) ? listB : [])];
   for (const item of all) {
-    if (!item || !item.id) continue;
+    if (!item || !item.id || deletedSet.has(item.id)) continue;
     const existing = map.get(item.id);
     if (!existing) {
       map.set(item.id, item);

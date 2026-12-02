@@ -60,7 +60,7 @@ import {
 // Auto-load .env configuration into memory
 loadConfig();
 
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.0.2';
 
 /**
  * Compares two semver strings (e.g. '1.1.0' vs '1.0.0').
@@ -1225,8 +1225,9 @@ function renderAuthErrorHtml(title, message) {
       try {
         const body = await parseJsonBody(req);
         const incoming = Array.isArray(body?.presets) ? body.presets : [];
+        const deletedIds = Array.isArray(body?.deletedIds) ? body.deletedIds : [];
         const existing = await getUserPresets(user.id);
-        const merged = mergePresets(existing, incoming);
+        const merged = mergePresets(existing, incoming, deletedIds);
         await saveUserPresets(user.id, merged);
         return sendJson(res, 200, { ok: true, presets: merged });
       } catch (err) {

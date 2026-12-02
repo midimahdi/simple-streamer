@@ -194,11 +194,44 @@ function logDiag(msg) {
  * Update Main Action Button state based on OBS connection & system readiness
  */
 let localBridgeOnline = null;
+let obsPluginLoaded = null;
+
+async function checkObsPluginLoaded() {
+  if (!state.obs.isConnected) return obsPluginLoaded;
+  try {
+    const res = await state.obs.call('GetHotkeyList');
+    const hotkeys = Array.isArray(res?.hotkeys) ? res.hotkeys : [];
+    const loaded = hotkeys.includes('simple_streamer.sync_outputs');
+    const prev = obsPluginLoaded;
+    obsPluginLoaded = loaded;
+    if (prev !== loaded) {
+      if (!loaded) {
+        logDiag('OBS native multi-output plugin (simple-streamer) is NOT loaded in OBS. Secondary platforms will not stream.');
+      } else if (prev === false) {
+        logDiag('OBS native multi-output plugin detected.');
+      }
+    }
+    return loaded;
+  } catch (_) {
+    return obsPluginLoaded;
+  }
+}
 
 function updateBridgeHealthBanner() {
   if (!el.bridgeOfflineBanner) return;
   const enabledCount = (state.destinations || []).filter((d) => d.enabled).length;
-  const shouldWarn = localBridgeOnline === false && enabledCount > 1;
+  const bridgeDown = localBridgeOnline === false && enabledCount > 1;
+  const pluginMissing = !bridgeDown && state.obs.isConnected && obsPluginLoaded === false && enabledCount > 1;
+  const shouldWarn = bridgeDown || pluginMissing;
+
+  const textEl = document.getElementById('bridgeOfflineBannerText');
+  if (textEl) {
+    if (bridgeDown) {
+      textEl.innerHTML = '<strong>Local Bridge offline</strong> — secondary platforms won\'t stream.';
+    } else if (pluginMissing) {
+      textEl.innerHTML = '<strong>OBS Plugin not loaded</strong> — secondary platforms won\'t stream.';
+    }
+  }
   if (el.btnReinstallBridge) {
     const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
     el.btnReinstallBridge.href = isMac
@@ -224,6 +257,10 @@ async function checkLocalBridgeHealth(isManual = false) {
 
   const prev = localBridgeOnline;
   localBridgeOnline = alive;
+
+  if (state.obs.isConnected) {
+    await checkObsPluginLoaded();
+  }
   updateBridgeHealthBanner();
 
   if (prev !== alive) {
@@ -482,7 +519,7 @@ function updateTextDirection(input) {
  * Application Version & Update Checker
  * -------------------------------------------------------------
  */
-const CURRENT_VERSION = '1.0.1';
+const CURRENT_VERSION = '1.0.2';
 
 function isNewerSemver(remote, local) {
   if (!remote || !local) return false;
@@ -1157,6 +1194,25 @@ function renderTemplateOptions() {
   }
 }
 
+function getDeletedPresetIds() {
+  try {
+    const raw = localStorage.getItem('simple_streamer_deleted_presets');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function recordDeletedPresetId(id) {
+  if (!id) return;
+  const ids = getDeletedPresetIds();
+  if (!ids.includes(id)) {
+    ids.push(id);
+    localStorage.setItem('simple_streamer_deleted_presets', JSON.stringify(ids));
+  }
+}
+
 async function syncPresetsWithCloud(isManual = false) {
   const token = getAuthToken();
   if (!token) {
@@ -1168,13 +1224,14 @@ async function syncPresetsWithCloud(isManual = false) {
 
   try {
     const localTemplates = getSavedTemplates();
+    const deletedIds = getDeletedPresetIds();
     const res = await fetch(`${state.config.backendUrl}/presets/cloud`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ presets: localTemplates }),
+      body: JSON.stringify({ presets: localTemplates, deletedIds }),
     });
 
     if (!res.ok) {
@@ -1184,8 +1241,9 @@ async function syncPresetsWithCloud(isManual = false) {
 
     const data = await res.json();
     if (data.ok && Array.isArray(data.presets)) {
+      const deletedSet = new Set(deletedIds);
       const cleaned = data.presets.filter(
-        (t) => t.id !== 'tpl_khutbah' && t.id !== 'tpl_halaqah' && t.id !== 'tpl_podcast'
+        (t) => t.id !== 'tpl_khutbah' && t.id !== 'tpl_halaqah' && t.id !== 'tpl_podcast' && !deletedSet.has(t.id)
       );
       localStorage.setItem('simple_streamer_templates', JSON.stringify(cleaned));
       renderTemplateOptions();
@@ -1269,6 +1327,7 @@ function handleTemplateSelect(e) {
       const idx = parseInt(input.trim(), 10) - 1;
       if (idx >= 0 && idx < templates.length) {
         const removed = templates.splice(idx, 1)[0];
+        recordDeletedPresetId(removed.id);
         if (activePresetId === removed.id) {
           activePresetId = '';
           localStorage.removeItem('simple_streamer_active_preset');
@@ -3557,7 +3616,31 @@ async function handleGoLive() {
       return;
     }
     localBridgeOnline = true;
+    const pluginOk = await checkObsPluginLoaded();
     updateBridgeHealthBanner();
+    if (pluginOk === false) {
+      logDiag('Blocked Go Live: OBS native multi-output plugin (simple-streamer) is not loaded in OBS.');
+      showAlert(
+        'OBS PLUGIN NOT LOADED',
+        'The Simple Streamer native OBS plugin is not loaded in OBS, so secondary destinations cannot stream. Reinstall the latest Simple Streamer and restart OBS.',
+        [
+          {
+            label: 'DOWNLOAD INSTALLER',
+            onClick: () => {
+              const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+              openExternalUrl(
+                isMac
+                  ? 'https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.dmg'
+                  : 'https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.exe'
+              );
+            },
+          },
+          { label: 'DISMISS', onClick: () => clearAlert() },
+        ],
+        'error'
+      );
+      return;
+    }
   }
 
   state.isPreparing = true;

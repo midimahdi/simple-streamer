@@ -32,7 +32,7 @@
 
 #define BRIDGE_PORT 45455
 #define DISCOVER_PORT 45456
-#define BRIDGE_VERSION "1.0.1"
+#define BRIDGE_VERSION "1.0.2"
 #define MAX_REQ_BYTES (4 * 1024 * 1024)
 
 static CRITICAL_SECTION g_state_lock;

@@ -165,6 +165,27 @@ export async function createYouTubeBroadcast({
 
   const token = await getAccessToken(refreshToken);
 
+  // 0. Pre-flight: close any leftover active broadcast still bound to this streamId
+  // (protects against power cuts or OBS crashes when enableAutoStop is false)
+  try {
+    const activeRes = await fetch(
+      `${YT_API_BASE}/liveBroadcasts?broadcastStatus=active&part=id,contentDetails`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    if (activeRes.ok) {
+      const activeData = await activeRes.json();
+      const stale = (activeData.items || []).filter(
+        (b) => b.contentDetails?.boundStreamId === streamId
+      );
+      for (const b of stale) {
+        console.log(`[YouTube] Closing stale active broadcast ${b.id} bound to ${streamId} before starting new broadcast.`);
+        await endYouTubeBroadcast(b.id, refreshToken);
+      }
+    }
+  } catch (cleanupErr) {
+    console.warn(`[YouTube] Non-fatal stale active broadcast check error: ${cleanupErr.message}`);
+  }
+
   // 1. Create liveBroadcast resource
   // AutoStart & AutoStop ensure YouTube publishes when OBS sends RTMP and ends when OBS stops.
   const insertUrl = `${YT_API_BASE}/liveBroadcasts?part=snippet,status,contentDetails`;
