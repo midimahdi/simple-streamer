@@ -4604,7 +4604,9 @@ window.startPlatformMidStream = startPlatformMidStream;
  */
 function startMetricsPolling() {
   stopMetricsPolling();
-  state.metricsInterval = setInterval(async () => {
+  // Defer first cloud poll by 9s so newly created Facebook/YouTube broadcasts finish initial RTMP handshake cleanly
+  state.lastCloudPoll = Date.now();
+  const pollOnce = async () => {
     if (!state.obs.isConnected || !state.isStreaming) return;
     try {
       // 1. Primary Output Status
@@ -4733,7 +4735,9 @@ function startMetricsPolling() {
         pollCloudStatus();
       }
     } catch (_) {}
-  }, 1500);
+  };
+  pollOnce();
+  state.metricsInterval = setInterval(pollOnce, 1500);
 }
 
 function stopMetricsPolling() {
@@ -4787,8 +4791,8 @@ async function pollCloudStatus() {
         updateCardBadge(activeFB.id, 'offline', 'NO VIDEO INGEST');
       } else if (data.facebook.status === 'ERROR' || data.facebook.error) {
         logDiag(`Facebook Graph API notice: ${data.facebook.error || data.facebook.status}`);
-        // Transient Graph API check error must never tear down or flap a stream that OBS confirms is transmitting!
-        if (!activeFB.isLive) {
+        // Transient Graph API check error must never tear down or flap a stream during initial handshake or while OBS confirms it is transmitting
+        if (!activeFB.isLive && elapsed > 20000) {
           activeFB.cloudStatus = 'error';
           updateCardBadge(activeFB.id, 'offline', 'ERROR');
         }
