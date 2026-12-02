@@ -25,16 +25,16 @@ DisableDirPage=yes
 DisableProgramGroupPage=yes
 ArchitecturesInstallIn64BitMode=x64
 WizardStyle=modern
-AppMutex=Local\SimpleStreamerBridgeMutex
+CloseApplications=no
 
 [Files]
-Source: "..\..\dist\simple-streamer-bridge.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\simple-streamer-bridge.exe"; DestDir: "{app}"; Flags: ignoreversion restartreplace
 Source: "..\..\dock\*"; DestDir: "{app}\dock"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\dock\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\dock\*"; DestDir: "{userappdata}\obs-studio\plugin_config\simple-streamer"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Official OBS Studio 28/29/30+ Windows plugin path (C:\ProgramData\obs-studio\plugins\simple-streamer\bin\64bit)
-Source: "..\..\plugin\build\x64\simple-streamer.dll"; DestDir: "{commonappdata}\obs-studio\plugins\simple-streamer\bin\64bit"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "..\..\plugin\build\x64\simple-streamer.dll"; DestDir: "{app}\plugin\64bit"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\plugin\build\x64\simple-streamer.dll"; DestDir: "{commonappdata}\obs-studio\plugins\simple-streamer\bin\64bit"; Flags: ignoreversion restartreplace skipifsourcedoesntexist
+Source: "..\..\plugin\build\x64\simple-streamer.dll"; DestDir: "{app}\plugin\64bit"; Flags: ignoreversion restartreplace skipifsourcedoesntexist
 
 [Icons]
 Name: "{userstartup}\Simple Streamer Bridge"; Filename: "{app}\simple-streamer-bridge.exe"; WorkingDir: "{app}"; Comment: "Simple Streamer Local Control Bridge"
@@ -52,6 +52,7 @@ begin
   Exec('taskkill.exe', '/F /IM simple-streamer-bridge.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec('taskkill.exe', '/F /IM obs64.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec('wmic.exe', 'process where "name=''powershell.exe'' and commandline like ''%bridge.ps1%''" call terminate', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(400);
   Result := '';
 end;
 
