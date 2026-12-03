@@ -60,7 +60,7 @@ import {
 // Auto-load .env configuration into memory
 loadConfig();
 
-export const APP_VERSION = '1.0.2';
+export const APP_VERSION = '1.0.3';
 
 /**
  * Compares two semver strings (e.g. '1.1.0' vs '1.0.0').

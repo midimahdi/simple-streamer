@@ -19,6 +19,115 @@
 
 extern char **environ;
 
+static NSString *gSelfUpdateState = @"idle";
+static NSString *gSelfUpdateMessage = @"";
+static BOOL gSelfUpdateRunning = NO;
+
+static NSString* sha256_hex_data(NSData *data) {
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(data.bytes, (CC_LONG)data.length, digest);
+    NSMutableString *hex = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
+    for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) {
+        [hex appendFormat:@"%02x", digest[i]];
+    }
+    return hex;
+}
+
+static void run_macos_self_update(void) {
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        @autoreleasepool {
+            gSelfUpdateState = @"downloading";
+            gSelfUpdateMessage = @"Downloading latest macOS plugin and checksums...";
+
+            NSURL *sumsUrl = [NSURL URLWithString:@"https://github.com/midimahdi/simple-streamer/releases/latest/download/SHA256SUMS.txt"];
+            NSURL *tarUrl  = [NSURL URLWithString:@"https://github.com/midimahdi/simple-streamer/releases/latest/download/simple-streamer-macos-universal.tar.gz"];
+
+            NSData *sumsData = [NSData dataWithContentsOfURL:sumsUrl];
+            if (!sumsData) {
+                gSelfUpdateState = @"error";
+                gSelfUpdateMessage = @"Could not download SHA256SUMS.txt.";
+                gSelfUpdateRunning = NO;
+                return;
+            }
+            NSString *sumsTxt = [[NSString alloc] initWithData:sumsData encoding:NSUTF8StringEncoding] ?: @"";
+            NSString *expectedHash = nil;
+            for (NSString *line in [sumsTxt componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
+                if ([line containsString:@"simple-streamer-macos-universal.tar.gz"] && line.length >= 64) {
+                    expectedHash = [[line substringToIndex:64] lowercaseString];
+                    break;
+                }
+            }
+            if (!expectedHash) {
+                gSelfUpdateState = @"error";
+                gSelfUpdateMessage = @"macOS plugin checksum not found in SHA256SUMS.txt.";
+                gSelfUpdateRunning = NO;
+                return;
+            }
+
+            NSData *tarData = [NSData dataWithContentsOfURL:tarUrl];
+            if (!tarData || tarData.length < 4096) {
+                gSelfUpdateState = @"error";
+                gSelfUpdateMessage = @"Could not download macOS plugin archive.";
+                gSelfUpdateRunning = NO;
+                return;
+            }
+
+            gSelfUpdateState = @"verifying";
+            gSelfUpdateMessage = @"Verifying SHA-256 checksum...";
+            NSString *actualHash = sha256_hex_data(tarData);
+            if (![actualHash isEqualToString:expectedHash]) {
+                gSelfUpdateState = @"error";
+                gSelfUpdateMessage = @"SHA-256 checksum mismatch. Aborting update.";
+                gSelfUpdateRunning = NO;
+                return;
+            }
+
+            gSelfUpdateState = @"installing";
+            gSelfUpdateMessage = @"Installing updated OBS plugin...";
+            NSString *tmpDir = [NSTemporaryDirectory() stringByAppendingPathComponent:@"ss-self-update"];
+            NSFileManager *fm = [NSFileManager defaultManager];
+            [fm removeItemAtPath:tmpDir error:nil];
+            [fm createDirectoryAtPath:tmpDir withIntermediateDirectories:YES attributes:nil error:nil];
+            NSString *tarPath = [tmpDir stringByAppendingPathComponent:@"plugin.tar.gz"];
+            [tarData writeToFile:tarPath atomically:YES];
+
+            NSTask *tarTask = [[NSTask alloc] init];
+            tarTask.executableURL = [NSURL fileURLWithPath:@"/usr/bin/tar"];
+            tarTask.arguments = @[@"-xzf", tarPath, @"-C", tmpDir];
+            NSError *tarErr = nil;
+            [tarTask launchAndReturnError:&tarErr];
+            [tarTask waitUntilExit];
+
+            NSString *extractedPlugin = [tmpDir stringByAppendingPathComponent:@"simple-streamer.plugin"];
+            if (tarErr || tarTask.terminationStatus != 0 || ![fm fileExistsAtPath:extractedPlugin]) {
+                gSelfUpdateState = @"error";
+                gSelfUpdateMessage = @"Failed to extract updated plugin.";
+                gSelfUpdateRunning = NO;
+                return;
+            }
+
+            NSString *pluginsDir = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/obs-studio/plugins"];
+            [fm createDirectoryAtPath:pluginsDir withIntermediateDirectories:YES attributes:nil error:nil];
+            NSString *destPlugin = [pluginsDir stringByAppendingPathComponent:@"simple-streamer.plugin"];
+            [fm removeItemAtPath:destPlugin error:nil];
+            NSError *mvErr = nil;
+            [fm moveItemAtPath:extractedPlugin toPath:destPlugin error:&mvErr];
+            [fm removeItemAtPath:tmpDir error:nil];
+
+            if (mvErr) {
+                gSelfUpdateState = @"error";
+                gSelfUpdateMessage = @"Could not replace OBS plugin bundle.";
+                gSelfUpdateRunning = NO;
+                return;
+            }
+
+            gSelfUpdateState = @"done";
+            gSelfUpdateMessage = @"Plugin updated! Restart OBS to finish.";
+            gSelfUpdateRunning = NO;
+        }
+    });
+}
+
 static NSString* get_local_lan_ip() {
     NSString *address = @"127.0.0.1";
     struct ifaddrs *interfaces = NULL;
@@ -576,6 +685,37 @@ static void handle_client(int client_fd, struct sockaddr_in client_addr) {
                                        "Content-Length: 15\r\n\r\n"
                                        "{\"status\":\"ok\"}";
                     write_all(client_fd, resp, strlen(resp));
+                } else if ([request hasPrefix:@"POST /self-update"]) {
+                    if (!gSelfUpdateRunning) {
+                        gSelfUpdateRunning = YES;
+                        gSelfUpdateState = @"downloading";
+                        gSelfUpdateMessage = @"Starting update...";
+                        run_macos_self_update();
+                    }
+                    const char *bodyStr = "{\"ok\":true,\"platform\":\"macos\",\"status\":\"started\"}";
+                    char hdr[256];
+                    int hlen = snprintf(hdr, sizeof(hdr),
+                        "HTTP/1.1 200 OK\r\n"
+                        "Access-Control-Allow-Origin: *\r\n"
+                        "Access-Control-Allow-Private-Network: true\r\n"
+                        "Content-Type: application/json\r\n"
+                        "Content-Length: %zu\r\n\r\n%s", strlen(bodyStr), bodyStr);
+                    write_all(client_fd, hdr, (size_t)hlen);
+                } else if ([request containsString:@"/self-update-status"]) {
+                    NSDictionary *stDict = @{
+                        @"ok": @YES,
+                        @"state": gSelfUpdateState ?: @"idle",
+                        @"message": gSelfUpdateMessage ?: @""
+                    };
+                    NSData *bData = [NSJSONSerialization dataWithJSONObject:stDict options:0 error:nil];
+                    NSString *hdrStr = [NSString stringWithFormat:
+                        @"HTTP/1.1 200 OK\r\n"
+                        "Access-Control-Allow-Origin: *\r\n"
+                        "Access-Control-Allow-Private-Network: true\r\n"
+                        "Content-Type: application/json\r\n"
+                        "Content-Length: %lu\r\n\r\n", (unsigned long)bData.length];
+                    write_all(client_fd, hdrStr.UTF8String, hdrStr.length);
+                    write_all(client_fd, bData.bytes, bData.length);
                 } else if ([request containsString:@"/open-uninstaller"]) {
                     NSString *uninsPath = [NSHomeDirectory() stringByAppendingPathComponent:@".simple-streamer/Uninstall Simple Streamer.command"];
                     NSFileManager *fm = [NSFileManager defaultManager];
@@ -679,7 +819,7 @@ static void handle_client(int client_fd, struct sockaddr_in client_addr) {
                     }
                     NSMutableDictionary *respDict = [NSMutableDictionary dictionaryWithDictionary:@{
                         @"ok": @YES,
-                        @"bridgeVersion": @"1.0.2",
+                        @"bridgeVersion": @"1.0.3",
                         @"obsOnline": @(obsOnline),
                         @"machineName": mName,
                         @"machineId": mGuid,

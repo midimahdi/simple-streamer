@@ -32,7 +32,7 @@
 
 #define BRIDGE_PORT 45455
 #define DISCOVER_PORT 45456
-#define BRIDGE_VERSION "1.0.2"
+#define BRIDGE_VERSION "1.0.3"
 #define MAX_REQ_BYTES (4 * 1024 * 1024)
 
 static CRITICAL_SECTION g_state_lock;
@@ -607,6 +607,189 @@ static void sync_remote_from_cloud_if_stale(const char *local_path) {
     WinHttpCloseHandle(hSession);
 }
 
+/* ---------- Verified 1-Click Self-Updater ---------- */
+
+static char g_update_state[32] = "idle";
+static char g_update_msg[256] = "";
+static volatile LONG g_update_in_progress = 0;
+
+static void set_update_status(const char *st, const char *msg) {
+    EnterCriticalSection(&g_state_lock);
+    snprintf(g_update_state, sizeof(g_update_state), "%s", st ? st : "idle");
+    snprintf(g_update_msg, sizeof(g_update_msg), "%s", msg ? msg : "");
+    LeaveCriticalSection(&g_state_lock);
+}
+
+static BOOL winhttp_download_buffer(const WCHAR *host, const WCHAR *path, unsigned char **out_buf, size_t *out_len, size_t max_bytes) {
+    *out_buf = NULL;
+    *out_len = 0;
+    HINTERNET hSession = WinHttpOpen(L"SimpleStreamerBridge/1.0.3", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!hSession) return FALSE;
+    DWORD redir = WINHTTP_OPTION_REDIRECT_POLICY_ALWAYS;
+    WinHttpSetOption(hSession, WINHTTP_OPTION_REDIRECT_POLICY, &redir, sizeof(redir));
+    WinHttpSetTimeouts(hSession, 10000, 15000, 15000, 60000);
+
+    BOOL ok = FALSE;
+    HINTERNET hConnect = WinHttpConnect(hSession, host, INTERNET_DEFAULT_HTTPS_PORT, 0);
+    if (hConnect) {
+        HINTERNET hReq = WinHttpOpenRequest(hConnect, L"GET", path, NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
+        if (hReq) {
+            WinHttpSetOption(hReq, WINHTTP_OPTION_REDIRECT_POLICY, &redir, sizeof(redir));
+            if (WinHttpSendRequest(hReq, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) && WinHttpReceiveResponse(hReq, NULL)) {
+                DWORD status = 0, ssz = sizeof(status);
+                WinHttpQueryHeaders(hReq, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, NULL, &status, &ssz, NULL);
+                if (status == 200) {
+                    size_t cap = 65536, len = 0;
+                    unsigned char *buf = (unsigned char *)malloc(cap);
+                    DWORD avail = 0;
+                    while (buf && WinHttpQueryDataAvailable(hReq, &avail) && avail > 0) {
+                        if (len + avail > max_bytes) { free(buf); buf = NULL; break; }
+                        if (len + avail + 1 > cap) {
+                            size_t ncap = (cap + avail) * 2;
+                            if (ncap > max_bytes + 1) ncap = max_bytes + 1;
+                            unsigned char *nb = (unsigned char *)realloc(buf, ncap);
+                            if (!nb) { free(buf); buf = NULL; break; }
+                            buf = nb;
+                            cap = ncap;
+                        }
+                        DWORD rd = 0;
+                        if (!WinHttpReadData(hReq, buf + len, avail, &rd) || rd == 0) break;
+                        len += rd;
+                    }
+                    if (buf && len > 0) {
+                        buf[len] = '\0';
+                        *out_buf = buf;
+                        *out_len = len;
+                        ok = TRUE;
+                    } else if (buf) {
+                        free(buf);
+                    }
+                }
+            }
+            WinHttpCloseHandle(hReq);
+        }
+        WinHttpCloseHandle(hConnect);
+    }
+    WinHttpCloseHandle(hSession);
+    return ok;
+}
+
+static BOOL compute_sha256_hex(const unsigned char *data, size_t len, char hex_out[65]) {
+    BCRYPT_ALG_HANDLE hAlg = NULL;
+    BCRYPT_HASH_HANDLE hHash = NULL;
+    unsigned char digest[32];
+    BOOL ok = FALSE;
+    if (BCryptOpenAlgorithmProvider(&hAlg, BCRYPT_SHA256_ALGORITHM, NULL, 0) == 0) {
+        if (BCryptCreateHash(hAlg, &hHash, NULL, 0, NULL, 0, 0) == 0) {
+            if (BCryptHashData(hHash, (PUCHAR)data, (ULONG)len, 0) == 0 &&
+                BCryptFinishHash(hHash, digest, sizeof(digest), 0) == 0) {
+                for (int i = 0; i < 32; i++) sprintf(hex_out + i * 2, "%02x", digest[i]);
+                hex_out[64] = '\0';
+                ok = TRUE;
+            }
+            BCryptDestroyHash(hHash);
+        }
+        BCryptCloseAlgorithmProvider(hAlg, 0);
+    }
+    return ok;
+}
+
+static BOOL extract_expected_sha256(const char *sums_txt, const char *filename, char expected_hex[65]) {
+    if (!sums_txt || !filename) return FALSE;
+    const char *p = sums_txt;
+    while (*p) {
+        const char *eol = strchr(p, '\n');
+        size_t llen = eol ? (size_t)(eol - p) : strlen(p);
+        if (llen >= 66) {
+            char line[512];
+            if (llen >= sizeof(line)) llen = sizeof(line) - 1;
+            memcpy(line, p, llen);
+            line[llen] = '\0';
+            if (strstr(line, filename)) {
+                int valid = 1;
+                for (int i = 0; i < 64; i++) {
+                    if (!isxdigit((unsigned char)line[i])) { valid = 0; break; }
+                    expected_hex[i] = (char)tolower((unsigned char)line[i]);
+                }
+                if (valid) {
+                    expected_hex[64] = '\0';
+                    return TRUE;
+                }
+            }
+        }
+        if (!eol) break;
+        p = eol + 1;
+    }
+    return FALSE;
+}
+
+static DWORD WINAPI self_update_worker(LPVOID param) {
+    (void)param;
+    set_update_status("downloading", "Downloading installer and checksums...");
+
+    unsigned char *sums_buf = NULL, *exe_buf = NULL;
+    size_t sums_len = 0, exe_len = 0;
+
+    if (!winhttp_download_buffer(L"github.com", L"/midimahdi/simple-streamer/releases/latest/download/SHA256SUMS.txt", &sums_buf, &sums_len, 65536)) {
+        set_update_status("error", "Could not download SHA256SUMS.txt from GitHub.");
+        InterlockedExchange(&g_update_in_progress, 0);
+        return 1;
+    }
+
+    char expected_hex[65] = {0};
+    if (!extract_expected_sha256((const char *)sums_buf, "SimpleStreamer-Setup.exe", expected_hex)) {
+        free(sums_buf);
+        set_update_status("error", "SimpleStreamer-Setup.exe checksum not found in SHA256SUMS.txt.");
+        InterlockedExchange(&g_update_in_progress, 0);
+        return 1;
+    }
+    free(sums_buf);
+
+    if (!winhttp_download_buffer(L"github.com", L"/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.exe", &exe_buf, &exe_len, 32 * 1024 * 1024)) {
+        set_update_status("error", "Could not download SimpleStreamer-Setup.exe from GitHub.");
+        InterlockedExchange(&g_update_in_progress, 0);
+        return 1;
+    }
+
+    set_update_status("verifying", "Verifying SHA-256 signature...");
+    if (exe_len < 100000 || exe_buf[0] != 'M' || exe_buf[1] != 'Z') {
+        free(exe_buf);
+        set_update_status("error", "Downloaded installer is corrupted or invalid.");
+        InterlockedExchange(&g_update_in_progress, 0);
+        return 1;
+    }
+
+    char actual_hex[65] = {0};
+    if (!compute_sha256_hex(exe_buf, exe_len, actual_hex) || _stricmp(actual_hex, expected_hex) != 0) {
+        free(exe_buf);
+        set_update_status("error", "SHA-256 checksum mismatch. Aborting update for safety.");
+        InterlockedExchange(&g_update_in_progress, 0);
+        return 1;
+    }
+
+    char temp_dir[MAX_PATH] = {0}, exe_path[MAX_PATH] = {0};
+    GetTempPathA(sizeof(temp_dir), temp_dir);
+    snprintf(exe_path, sizeof(exe_path), "%sSimpleStreamer-Setup-update.exe", temp_dir);
+    if (!write_file_utf8(exe_path, (const char *)exe_buf, exe_len)) {
+        free(exe_buf);
+        set_update_status("error", "Failed to write installer to temp folder.");
+        InterlockedExchange(&g_update_in_progress, 0);
+        return 1;
+    }
+    free(exe_buf);
+
+    set_update_status("installing", "Launching silent installer (accept Windows prompt)...");
+    HINSTANCE hRes = ShellExecuteA(NULL, "runas", exe_path, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", temp_dir, SW_SHOWNORMAL);
+    if ((INT_PTR)hRes <= 32) {
+        set_update_status("error", "Installer launch was cancelled or blocked.");
+        InterlockedExchange(&g_update_in_progress, 0);
+        return 1;
+    }
+
+    InterlockedExchange(&g_update_in_progress, 0);
+    return 0;
+}
+
 /* ---------- Window Focus Helper ---------- */
 
 static BOOL CALLBACK enum_obs_window_cb(HWND hwnd, LPARAM lParam) {
@@ -747,6 +930,30 @@ static void handle_http_client(SOCKET c) {
     } else if (strcmp(path, "/focus-obs") == 0) {
         focus_obs_window();
         send_http(c, 200, "OK", "application/json", NULL, "{\"ok\":true}", 11);
+    } else if (strcmp(path, "/self-update") == 0 && _stricmp(method, "POST") == 0) {
+        if (InterlockedCompareExchange(&g_update_in_progress, 1, 0) == 0) {
+            set_update_status("downloading", "Starting update...");
+            HANDLE hT = CreateThread(NULL, 0, self_update_worker, NULL, 0, NULL);
+            if (hT) CloseHandle(hT);
+            else {
+                InterlockedExchange(&g_update_in_progress, 0);
+                set_update_status("error", "Could not start update worker thread.");
+            }
+        }
+        send_http(c, 200, "OK", "application/json", NULL, "{\"ok\":true,\"platform\":\"windows\",\"status\":\"started\"}", 51);
+    } else if (strcmp(path, "/self-update-status") == 0) {
+        char st[32], msg[256];
+        EnterCriticalSection(&g_state_lock);
+        snprintf(st, sizeof(st), "%s", g_update_state);
+        snprintf(msg, sizeof(msg), "%s", g_update_msg);
+        LeaveCriticalSection(&g_state_lock);
+        size_t jcap = 512, jlen = 0;
+        char *j = (char *)malloc(jcap);
+        jlen += (size_t)sprintf(j, "{\"ok\":true,\"state\":\"%s\",\"message\":\"", st);
+        json_escape_append(msg, &j, &jlen, &jcap);
+        jlen += (size_t)sprintf(j + jlen, "\"}");
+        send_http(c, 200, "OK", "application/json", NULL, j, jlen);
+        free(j);
     } else if (strcmp(path, "/open-uninstaller") == 0) {
         char unins_path[MAX_PATH];
         snprintf(unins_path, sizeof(unins_path), "%s\\unins000.exe", g_bridge_dir);

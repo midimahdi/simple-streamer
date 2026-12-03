@@ -520,7 +520,7 @@ function updateTextDirection(input) {
  * Application Version & Update Checker
  * -------------------------------------------------------------
  */
-const CURRENT_VERSION = '1.0.2';
+const CURRENT_VERSION = '1.0.3';
 
 function isNewerSemver(remote, local) {
   if (!remote || !local) return false;
@@ -582,7 +582,7 @@ async function checkForAppUpdates() {
       data.latestVersion &&
       isNewerSemver(data.latestVersion, installedVersion)
     );
-    if (!needsUpdate) {
+    if (!needsUpdate || state.isStreaming) {
       if (el.updateBanner) el.updateBanner.style.display = 'none';
       return;
     }
@@ -5803,9 +5803,72 @@ function isLikelyMojibake(incoming, currentLocal) {
   }
 
   if (el.btnDownloadUpdate) {
-    el.btnDownloadUpdate.addEventListener('click', (e) => {
+    el.btnDownloadUpdate.addEventListener('click', async (e) => {
       e.preventDefault();
       const targetUrl = el.btnDownloadUpdate.dataset.externalUrl || el.btnDownloadUpdate.href;
+      if (state.isStreaming) {
+        showAlert('STOP STREAM FIRST', 'Finish your current live stream before installing an update.', [], 'warning');
+        return;
+      }
+
+      // Try 1-click verified in-app self-update via local bridge (v1.0.3+); fall back to system browser on older bridges
+      const origBtnText = el.btnDownloadUpdate.textContent;
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 2000);
+        const res = await fetch('http://127.0.0.1:45455/self-update', {
+          method: 'POST',
+          mode: 'cors',
+          signal: ctrl.signal,
+        });
+        clearTimeout(tid);
+        if (res.ok) {
+          el.btnDownloadUpdate.textContent = 'Updating...';
+          el.btnDownloadUpdate.style.pointerEvents = 'none';
+          if (el.updateBannerText) el.updateBannerText.textContent = 'Downloading verified update...';
+
+          let ticks = 0;
+          const poll = setInterval(async () => {
+            ticks++;
+            if (ticks > 90) {
+              clearInterval(poll);
+              el.btnDownloadUpdate.textContent = origBtnText;
+              el.btnDownloadUpdate.style.pointerEvents = '';
+              return;
+            }
+            try {
+              const sRes = await fetch('http://127.0.0.1:45455/self-update-status', { mode: 'cors' });
+              if (!sRes.ok) return;
+              const st = await sRes.json();
+              if (st.message && el.updateBannerText) {
+                el.updateBannerText.textContent = st.message;
+              }
+              if (st.state === 'done') {
+                clearInterval(poll);
+                el.btnDownloadUpdate.textContent = 'Done';
+                showAlert('UPDATE INSTALLED', st.message || 'Plugin updated! Restart OBS Studio to apply.', [], 'success');
+              } else if (st.state === 'installing') {
+                el.btnDownloadUpdate.textContent = 'Installing...';
+              } else if (st.state === 'error') {
+                clearInterval(poll);
+                el.btnDownloadUpdate.textContent = origBtnText;
+                el.btnDownloadUpdate.style.pointerEvents = '';
+                logDiag(`Self-update notice: ${st.message}. Falling back to browser download.`);
+                if (targetUrl) openExternalUrl(targetUrl);
+              }
+            } catch (_) {
+              // On Windows, silent installer stops the old bridge during upgrade — treat connection drop while installing as expected
+              if (el.btnDownloadUpdate.textContent === 'Installing...') {
+                clearInterval(poll);
+                if (el.updateBannerText) el.updateBannerText.textContent = 'Installing update — OBS will close & reopen.';
+              }
+            }
+          }, 1000);
+          return;
+        }
+      } catch (_) {}
+
+      // Fallback for bridges < v1.0.3 or offline bridge: open direct download in OS browser
       if (targetUrl) openExternalUrl(targetUrl);
     });
   }
