@@ -255,29 +255,126 @@ export async function createYouTubeBroadcast({
 }
 
 /**
- * Force-terminates a YouTube liveBroadcast (fallback teardown).
- * Usually enableAutoStop handles this, but calling transition ensures instantaneous teardown.
+ * Force-terminates a YouTube liveBroadcast across all lifecycle states.
+ * Handles YouTube Data API v3 state machine quirks:
+ * - live -> transition(complete) succeeds immediately
+ * - complete / redundantTransition -> already ended (ok: true)
+ * - liveStarting / testStarting / testing -> retries transition(complete) after 3s (up to 3x);
+ *   if still unstarted (testing/testStarting) after retries, deletes the broadcast so it doesn't linger
+ * - ready / created (never went live) -> deletes the unstarted broadcast
  */
-export async function endYouTubeBroadcast(broadcastId, refreshToken) {
+export async function endYouTubeBroadcast(broadcastId, refreshToken, opts = {}) {
   if (!broadcastId) return { ok: false, error: 'No broadcastId provided' };
 
-  try {
-    const token = await getAccessToken(refreshToken);
-    const url = `${YT_API_BASE}/liveBroadcasts/transition?broadcastStatus=complete&id=${encodeURIComponent(broadcastId)}&part=id,status`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    });
+  const retryDelayMs = typeof opts.retryDelayMs === 'number' ? opts.retryDelayMs : 3000;
+  const maxRetries = typeof opts.maxRetries === 'number' ? opts.maxRetries : 3;
+  const fetchFn = opts.fetchImpl || fetch;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-    if (!res.ok) {
-      const err = await res.text();
-      console.warn(`[YouTube] Broadcast ${broadcastId} transition complete notice (${res.status}): ${err}`);
-      return { ok: false, error: err };
+  try {
+    const token = opts.accessToken || (await getAccessToken(refreshToken));
+    const transitionUrl = `${YT_API_BASE}/liveBroadcasts/transition?broadcastStatus=complete&id=${encodeURIComponent(broadcastId)}&part=id,status`;
+    const statusUrl = `${YT_API_BASE}/liveBroadcasts?part=status&id=${encodeURIComponent(broadcastId)}`;
+    const deleteUrl = `${YT_API_BASE}/liveBroadcasts?id=${encodeURIComponent(broadcastId)}`;
+
+    const tryComplete = async () => {
+      const res = await fetchFn(transitionUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      if (res.ok) return { ok: true, action: 'completed' };
+      const errText = await res.text();
+      if (res.status === 403 && errText.includes('redundantTransition')) {
+        return { ok: true, alreadyComplete: true };
+      }
+      if (res.status === 404) {
+        return { ok: true, notFound: true };
+      }
+      return {
+        ok: false,
+        status: res.status,
+        invalidTransition: res.status === 403 && errText.includes('invalidTransition'),
+        error: errText,
+      };
+    };
+
+    const tryDelete = async (lifeCycleStatus) => {
+      const delRes = await fetchFn(deleteUrl, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (delRes.ok || delRes.status === 404) {
+        console.log(`[YouTube] Deleted unstarted broadcast ${broadcastId} (state=${lifeCycleStatus}).`);
+        return { ok: true, deleted: true, lifeCycleStatus };
+      }
+      const delErr = await delRes.text();
+      console.warn(`[YouTube] Failed deleting unstarted broadcast ${broadcastId} (${delRes.status}): ${delErr}`);
+      return { ok: false, error: delErr, lifeCycleStatus };
+    };
+
+    const getLifeCycle = async () => {
+      const sRes = await fetchFn(statusUrl, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!sRes.ok) return null;
+      const sData = await sRes.json();
+      const item = sData.items?.[0];
+      if (!item) return 'NOT_FOUND';
+      return item.status?.lifeCycleStatus || null;
+    };
+
+    // Attempt 1: direct transition to complete
+    let result = await tryComplete();
+    if (result.ok) return result;
+
+    if (!result.invalidTransition) {
+      console.warn(`[YouTube] Broadcast ${broadcastId} transition complete notice (${result.status}): ${result.error}`);
+      return { ok: false, error: result.error };
     }
-    return { ok: true };
+
+    // Handle 403 invalidTransition by inspecting actual YouTube lifecycle state
+    let lastLifeCycle = null;
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      lastLifeCycle = await getLifeCycle();
+      console.log(`[YouTube] Broadcast ${broadcastId} invalidTransition check #${attempt}: lifeCycleStatus=${lastLifeCycle}`);
+
+      if (lastLifeCycle === 'NOT_FOUND') {
+        return { ok: true, notFound: true };
+      }
+      if (lastLifeCycle === 'complete' || lastLifeCycle === 'revoked') {
+        return { ok: true, alreadyComplete: true, lifeCycleStatus: lastLifeCycle };
+      }
+      if (lastLifeCycle === 'ready' || lastLifeCycle === 'created') {
+        return await tryDelete(lastLifeCycle);
+      }
+
+      // liveStarting / testStarting / testing / live: wait briefly and retry transition=complete
+      if (retryDelayMs > 0) await sleep(retryDelayMs);
+      result = await tryComplete();
+      if (result.ok) {
+        console.log(`[YouTube] Broadcast ${broadcastId} ended cleanly on retry #${attempt}.`);
+        return { ...result, retries: attempt };
+      }
+      if (!result.invalidTransition) {
+        console.warn(`[YouTube] Broadcast ${broadcastId} retry #${attempt} failed (${result.status}): ${result.error}`);
+        return { ok: false, error: result.error };
+      }
+    }
+
+    // Final check: if still stuck in an unstarted state (ready/created/testing/testStarting), delete it so it doesn't linger
+    const finalLifeCycle = await getLifeCycle();
+    if (finalLifeCycle === 'complete' || finalLifeCycle === 'revoked' || finalLifeCycle === 'NOT_FOUND') {
+      return { ok: true, alreadyComplete: true, lifeCycleStatus: finalLifeCycle };
+    }
+    if (finalLifeCycle === 'ready' || finalLifeCycle === 'created' || finalLifeCycle === 'testing' || finalLifeCycle === 'testStarting') {
+      return await tryDelete(finalLifeCycle);
+    }
+
+    console.warn(`[YouTube] Broadcast ${broadcastId} remained in state=${finalLifeCycle} after ${maxRetries} retries.`);
+    return { ok: false, error: result.error, lifeCycleStatus: finalLifeCycle };
   } catch (err) {
     return { ok: false, error: err.message };
   }
