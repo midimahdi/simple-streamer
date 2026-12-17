@@ -5,97 +5,134 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simple Streamer</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./style.css?v=20261202_1840" />
+  <link rel="stylesheet" href="./style.css?v=20261217_1815" />
 </head>
-<body>
-  <div class="top-section">
-    <!-- Header -->
-    <header class="header">
-      <div class="brand">
-        <img src="./icon.svg" alt="App Icon" class="brand-icon" />
-        <div class="brand-text">
-          <span id="brandTitle" class="brand-title" data-i18n="brandTitle">SIMPLE STREAMER</span>
-        </div>
+<body class="dock-shell">
+  <!-- 1. Fixed Top Header -->
+  <header class="header">
+    <div id="brandHeader" class="brand">
+      <img src="./icon.svg" alt="Simple Streamer" class="brand-icon" />
+      <div class="brand-text">
+        <span id="brandTitle" class="brand-title" data-i18n="brandTitle">Simple Streamer</span>
       </div>
-      <div class="header-right" style="display: flex; align-items: center; gap: 8px;">
-        <button id="btnHeaderAccount" class="header-account-btn" title="Account & License" data-i18n="signIn">Sign In</button>
-        <button id="toggleDiagBtn" class="icon-btn" title="Platform Settings & Connections" data-i18n-title="toggleSettingsTip" aria-label="Toggle Settings">⚙</button>
-      </div>
-    </header>
+    </div>
+    <div class="header-right">
+      <button id="btnHeaderAccount" type="button" class="header-account-btn" title="Account &amp; License" data-i18n="signIn" style="display: none;">Sign In</button>
+      <button id="toggleDiagBtn" type="button" class="icon-btn" title="Platform Settings &amp; Connections" data-i18n-title="toggleSettingsTip" aria-label="Settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
 
+  <!-- 2. Independently Scrolling Main Workspace -->
+  <main class="dock-main top-section" id="dockMain">
     <!-- Update Notification Banner -->
-    <div id="updateBanner" style="display: none; background: linear-gradient(90deg, #1e3a8a, #2563eb); color: #ffffff; padding: 6px 12px; font-size: 11px; align-items: center; justify-content: space-between; border-bottom: 1px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 100;">
-      <div style="display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-        <span>✨</span>
+    <div id="updateBanner" class="system-banner system-banner-info" style="display: none;">
+      <div class="system-banner-content">
+        <svg class="banner-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
         <span id="updateBannerText" data-i18n-html="updateAvailable">Update available: <strong>v1.1.0</strong></span>
       </div>
-      <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-        <a id="btnDownloadUpdate" href="https://simple-streamer.bdjlmn.com" target="_blank" data-i18n="btnUpdate" style="background: #ffffff; color: #1e3a8a; padding: 2px 8px; border-radius: 4px; font-weight: 700; text-decoration: none; font-size: 11px;">Update</a>
-        <button id="btnCloseUpdateBanner" type="button" style="background: none; border: none; color: #bfdbfe; font-size: 13px; cursor: pointer; padding: 0 2px;" title="Dismiss update banner">✕</button>
+      <div class="system-banner-actions">
+        <a id="btnDownloadUpdate" href="https://simple-streamer.bdjlmn.com" target="_blank" data-i18n="btnUpdate" class="banner-cta">Update</a>
+        <button id="btnCloseUpdateBanner" type="button" class="banner-dismiss" title="Dismiss update banner" aria-label="Dismiss">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
     </div>
 
     <!-- Local Bridge Offline Warning Banner -->
-    <div id="bridgeOfflineBanner" style="display: none; background: linear-gradient(90deg, #7f1d1d, #b91c1c); color: #ffffff; padding: 7px 12px; font-size: 11px; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid #ef4444; box-shadow: 0 2px 8px rgba(0,0,0,0.35); z-index: 100;">
-      <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
-        <span style="flex-shrink: 0;">⚠️</span>
-        <span id="bridgeOfflineBannerText" style="line-height: 1.3;"><strong>Local Bridge offline</strong> — secondary platforms won't stream.</span>
+    <div id="bridgeOfflineBanner" class="system-banner system-banner-danger" style="display: none;">
+      <div class="system-banner-content">
+        <svg class="banner-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span id="bridgeOfflineBannerText"><strong>Local Bridge offline</strong> — secondary platforms won't stream.</span>
       </div>
-      <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-        <button id="btnRetryBridge" type="button" style="background: rgba(255,255,255,0.18); color: #ffffff; border: 1px solid rgba(255,255,255,0.35); padding: 2px 7px; border-radius: 4px; font-weight: 700; cursor: pointer; font-size: 11px;">Retry</button>
-        <a id="btnReinstallBridge" href="https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.exe" target="_blank" style="background: #ffffff; color: #7f1d1d; padding: 2px 7px; border-radius: 4px; font-weight: 700; text-decoration: none; font-size: 11px;">Reinstall</a>
+      <div class="system-banner-actions">
+        <button id="btnRetryBridge" type="button" class="banner-btn-ghost">Retry</button>
+        <a id="btnReinstallBridge" href="https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.exe" target="_blank" class="banner-cta-danger">Reinstall</a>
       </div>
     </div>
 
     <!-- Error / Alert Banner -->
     <div id="alertBox" class="alert-box">
-      <button id="alertCloseBtn" class="alert-close-btn" type="button" title="Dismiss Alert" aria-label="Dismiss Alert">✕</button>
-      <div id="alertTitle" class="alert-title" data-i18n="alertTitle">ALERT</div>
+      <button id="alertCloseBtn" class="alert-close-btn" type="button" title="Dismiss Alert" aria-label="Dismiss Alert">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+      <div id="alertTitle" class="alert-title" data-i18n="alertTitle">Alert</div>
       <div id="alertMsg" class="alert-msg"></div>
       <div id="alertActions" class="alert-actions"></div>
     </div>
 
-    <!-- Active Broadcast Container -->
+    <!-- Active Broadcast View -->
     <div id="viewBroadcast" class="view-broadcast">
       <div id="liveContainer" class="live-container">
-        <div id="liveHeader" class="live-header" data-i18n="broadcastingLive">● BROADCASTING LIVE</div>
         <div id="liveTimer" class="timer">00:00:00</div>
 
         <!-- Real-Time Platform Status Cards (Dynamically populated) -->
         <div id="platformLiveGrid" class="platform-live-grid"></div>
-
-        <div class="metrics-row">
-          <div class="metric-item">
-            <span class="metric-label" data-i18n="metricBitrate">BITRATE</span>
-            <span id="metricBitrate" class="metric-val">0 kbps</span>
-          </div>
-          <div class="metric-item">
-            <span class="metric-label" data-i18n="metricFps">FPS</span>
-            <span id="metricFps" class="metric-val">0</span>
-          </div>
-          <div class="metric-item">
-            <span class="metric-label" data-i18n="metricDropped">DROPPED</span>
-            <span id="metricDropped" class="metric-val">0 (0%)</span>
-          </div>
-          <div class="metric-item">
-            <span class="metric-label" data-i18n="metricStatus">STATUS</span>
-            <span id="metricRecord" class="metric-val" data-i18n="statusOnline" style="color: var(--text-primary);">ONLINE</span>
-          </div>
-        </div>
       </div>
 
-      <!-- Main Operational Input Group -->
-      <div id="inputGroup">
-        <div class="control-group">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label for="lessonTitle" data-i18n="titleLabel" style="margin-bottom: 0;">Title</label>
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <select id="templateSelector" class="template-selector" style="font-size: 11px; padding: 2px 6px; background: #1e2434; color: #93c5fd; border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; outline: none;">
-                <option value="" data-i18n="presetsHeader">📋 Presets...</option>
-              </select>
-              <span id="titleCounter" style="font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums;">0/100</span>
+      <!-- Main Operational Form -->
+      <div id="inputGroup" class="broadcast-form">
+        <!-- Title Field with Compact Inline Preset Picker -->
+        <div class="control-group title-control-group">
+          <div class="field-header">
+            <label for="lessonTitle" data-i18n="titleLabel">Title</label>
+            <div class="title-header-right">
+              <div id="presetPickerWrap" class="preset-picker-wrap">
+                <button type="button" id="presetTriggerBtn" class="preset-trigger" aria-haspopup="true" aria-expanded="false">
+                  <svg class="preset-trigger-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                  <span id="presetTriggerLabel" class="preset-trigger-label" data-i18n="presetsHeader">Presets</span>
+                  <span id="presetDirtyBadge" class="preset-dirty-dot" title="Unsaved changes" style="display: none;"></span>
+                  <svg class="preset-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+              <span id="titleCounter" class="field-counter">0/100</span>
             </div>
           </div>
+
+          <!-- Compact Preset Popover (Headerless, single-line items) -->
+          <div id="presetPopover" class="preset-popover" role="dialog" aria-label="Broadcast Presets" style="display: none;">
+            <!-- Quick Save Update Row (only when active preset is modified) -->
+            <button type="button" id="btnPresetUpdateActive" class="preset-update-row" style="display: none;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+              <span id="btnPresetUpdateActiveText">Save changes</span>
+            </button>
+
+            <!-- Saved Presets List -->
+            <div id="presetList" class="preset-list"></div>
+
+            <!-- Footer: Create New Preset (inline form) -->
+            <div class="preset-popover-footer">
+              <button type="button" id="btnPresetShowCreate" class="preset-create-trigger">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span data-i18n="newPreset">Save current as preset</span>
+              </button>
+
+              <div id="presetCreateForm" class="preset-create-form" style="display: none;">
+                <input type="text" id="presetNameInput" class="preset-name-input" placeholder="Preset name..." maxlength="60" autocomplete="off" />
+                <div class="preset-create-actions">
+                  <button type="button" id="btnPresetConfirmCreate" class="preset-save-btn">Save</button>
+                  <button type="button" id="btnPresetCancelCreate" class="preset-cancel-btn">Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <input
             type="text"
             id="lessonTitle"
@@ -108,12 +145,17 @@
           />
         </div>
 
+        <!-- Description Field -->
         <div class="control-group">
-          <label for="lessonDescription" data-i18n="descLabel">Description</label>
+          <div class="field-header">
+            <label for="lessonDescription" data-i18n="descLabel">Description</label>
+            <span id="descCounter" class="field-counter">0/5000</span>
+          </div>
           <textarea
             id="lessonDescription"
             dir="auto"
             rows="3"
+            maxlength="5000"
             placeholder="Tell viewers about your video"
             data-i18n-placeholder="descPlaceholder"
             autocomplete="off"
@@ -122,31 +164,40 @@
         </div>
 
         <!-- Mid-Stream Live Metadata Update Action Bar (Visible only when live & changed) -->
-        <div id="liveMetadataUpdateBar" style="display: none; gap: 6px; margin-bottom: 12px;">
-          <button type="button" id="btnUpdateLiveMetadata" class="btn-primary" style="background: #0284c7; font-size: 11px; padding: 8px 10px; flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border: none; cursor: pointer; border-radius: 6px; font-weight: 700; color: #fff;">
-            <span id="btnUpdateLiveMetadataText" data-i18n="btnUpdateLiveInfo">🔄 Update Live Stream Info</span>
+        <div id="liveMetadataUpdateBar" class="live-metadata-bar" style="display: none;">
+          <button type="button" id="btnUpdateLiveMetadata" class="btn-live-update">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            <span id="btnUpdateLiveMetadataText" data-i18n="btnUpdateLiveInfo">Update Live Info</span>
           </button>
-          <button type="button" id="btnRevertLiveMetadata" title="Revert unsaved title &amp; description changes" style="background: #1e293b; border: 1px solid #475569; color: #cbd5e1; font-size: 11px; padding: 8px 10px; border-radius: 6px; font-weight: 700; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 4px;">
-            ↩ Revert
+          <button type="button" id="btnRevertLiveMetadata" class="btn-live-revert" data-i18n="btnRevertLive" title="Revert unsaved title &amp; description changes">
+            Revert
           </button>
         </div>
 
-        <!-- Ephemeral Custom Thumbnail Upload Dropzone -->
+        <!-- Compact Custom Thumbnail Upload Dropzone -->
         <div class="control-group thumbnail-control-group">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label for="thumbnailInput" data-i18n="thumbLabel" style="margin-bottom: 0;">Thumbnail (Optional)</label>
-            <span id="thumbnailClearBtn" data-i18n="thumbClear" style="display: none; font-size: 10px; color: #f87171; cursor: pointer; font-weight: 700;">✕ CLEAR</span>
+          <div class="field-header">
+            <label for="thumbnailInput" data-i18n="thumbLabel">Thumbnail</label>
+            <button type="button" id="thumbnailClearBtn" class="field-clear-btn" data-i18n="thumbClear" style="display: none;">Clear</button>
           </div>
-          <div id="thumbnailDropzone" class="thumbnail-dropzone">
+          <div id="thumbnailDropzone" class="thumbnail-dropzone" tabindex="0" role="button" aria-label="Upload Thumbnail">
             <input type="file" id="thumbnailInput" accept="image/png, image/jpeg, image/webp" style="display: none;" />
             <div id="thumbnailPrompt" class="thumbnail-prompt">
-              <span class="thumbnail-icon">🖼️</span>
-              <span class="thumbnail-text" data-i18n="thumbPrompt">Click or drop 16:9 thumbnail</span>
-              <span class="thumbnail-sub" data-i18n="thumbSub">Auto-compressed to 720p (<200KB)</span>
+              <div class="thumbnail-icon-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+              </div>
+              <div class="thumbnail-copy">
+                <span class="thumbnail-text" data-i18n="thumbPrompt">Click or drop 16:9 thumbnail</span>
+                <span class="thumbnail-sub" data-i18n="thumbSub">Auto-compressed to 720p (&lt;200KB)</span>
+              </div>
             </div>
             <div id="thumbnailPreviewContainer" class="thumbnail-preview-container" style="display: none;">
-              <img id="thumbnailImgPreview" class="thumbnail-img-preview" alt="Thumbnail Preview" />
-              <div id="thumbnailBadge" class="thumbnail-badge">16:9 720p</div>
+              <img id="thumbnailImgPreview" class="thumbnail-img-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="Thumbnail Preview" />
+              <div id="thumbnailBadge" class="thumbnail-badge">16:9 · 720p</div>
             </div>
           </div>
         </div>
@@ -154,136 +205,157 @@
         <!-- Active Destinations Toolbar -->
         <div class="destinations-toolbar">
           <div class="destinations-toolbar-header">
-            <span class="destinations-toolbar-title" data-i18n="targetsTitle">BROADCAST TARGETS</span>
+            <span class="destinations-toolbar-title" data-i18n="targetsTitle">Destinations</span>
+            <button type="button" id="btnQuickManageDest" class="toolbar-manage-btn" data-i18n="manageDestinations" title="Manage Destinations">Manage</button>
           </div>
           <div id="destinationsPills" class="destinations-pills"></div>
         </div>
       </div>
-
-      <!-- Bottom Action Button inside Broadcast View -->
-      <div class="action-container" style="margin-top: 14px;">
-        <button id="actionBtn" class="btn-primary">
-          <span id="actionBtnText" data-i18n="startBroadcast">▶ START BROADCAST</span>
-        </button>
-      </div>
     </div>
 
-    <!-- Elgato-Style Settings View & Subpages -->
+    <!-- Settings View & Subpages -->
     <div id="viewSettings" class="view-settings" style="display: none;">
       <!-- Live Stream Active Warning Pill in Settings (when live) -->
       <div id="settingsLiveBar" class="settings-live-bar" style="display: none;">
-        <div>
-          <span class="live-pulse">●</span>
-          <span data-i18n="broadcastingLive">BROADCASTING LIVE</span>
+        <div class="settings-live-left">
+          <span class="live-indicator-dot"></span>
+          <span data-i18n="broadcastingLive">On Air</span>
         </div>
         <span id="settingsLiveTimer" class="settings-live-timer">00:00:00</span>
       </div>
 
-      <!-- Settings Master Menu Hub (Elgato-Style) -->
+      <!-- Settings Master Menu Hub -->
       <div id="settingsMenu" class="settings-menu-list">
         <!-- 1. Stream Destinations -->
         <button type="button" class="settings-menu-item" id="btnMenuDestinations">
-          <div class="menu-item-icon dest-icon">🎯</div>
-          <div class="menu-item-body">
-            <div class="menu-item-title" data-i18n="destinationsTitle">STREAM DESTINATIONS</div>
-            <div class="menu-item-sub" id="settingsDestCountSub">0 destinations configured</div>
+          <div class="menu-item-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="2"></circle>
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path>
+            </svg>
           </div>
-          <div class="menu-item-arrow">›</div>
+          <div class="menu-item-body">
+            <div class="menu-item-title" data-i18n="destinationsTitle">Stream Destinations</div>
+          </div>
+          <svg class="menu-item-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>
 
         <!-- 2. Account & License -->
         <button type="button" class="settings-menu-item" id="btnMenuAccount">
-          <div class="menu-item-icon account-icon">👤</div>
-          <div class="menu-item-body">
-            <div class="menu-item-title" data-i18n="accountPassTitle">ACCOUNT & LICENSE</div>
-            <div class="menu-item-sub" id="settingsAccountPlanSub" data-i18n="freeCoreText">Free Plan</div>
+          <div class="menu-item-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
           </div>
-          <span id="settingsAccountBadge" class="menu-item-badge" data-i18n="freeBadge">FREE</span>
-          <div class="menu-item-arrow">›</div>
+          <div class="menu-item-body">
+            <div class="menu-item-title" data-i18n="accountPassTitle">Account &amp; License</div>
+          </div>
+          <svg class="menu-item-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>
 
         <!-- 3. Mobile Remote Control -->
         <button type="button" class="settings-menu-item" id="btnMenuRemote">
-          <div class="menu-item-icon remote-icon">📱</div>
+          <div class="menu-item-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+              <line x1="12" y1="18" x2="12.01" y2="18"></line>
+            </svg>
+          </div>
           <div class="menu-item-body">
             <div class="menu-item-title" data-i18n="mobileRemoteMenuTitle">Mobile Remote Control</div>
-            <div class="menu-item-sub" data-i18n="mobileRemoteMenuSub">Pair phone via Wi-Fi QR code or PIN</div>
           </div>
-          <div class="menu-item-arrow">›</div>
+          <svg class="menu-item-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>
 
         <!-- 4. General & Preferences -->
         <button type="button" class="settings-menu-item" id="btnMenuGeneral">
-          <div class="menu-item-icon general-icon">⚙️</div>
-          <div class="menu-item-body">
-            <div class="menu-item-title" data-i18n="generalMenuTitle">General & Preferences</div>
-            <div class="menu-item-sub" data-i18n="generalMenuSub">Language, OBS connection & system</div>
+          <div class="menu-item-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
           </div>
-          <div class="menu-item-arrow">›</div>
+          <div class="menu-item-body">
+            <div class="menu-item-title" data-i18n="generalMenuTitle">General &amp; Preferences</div>
+          </div>
+          <svg class="menu-item-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>
       </div>
 
       <!-- Subpage 1: Stream Destinations -->
       <div id="subpageDestinations" class="settings-subpage" style="display: none;">
         <div id="destLockedNotice" class="locked-notice" style="display: none;" data-i18n="destinationsLockedLive">
-          🔒 Stream destinations are locked while broadcasting live.
+          Stream destinations are locked while broadcasting live.
         </div>
 
-        <!-- Discovery & Confirmation Modal Card -->
+        <!-- Configured Destinations List (Always stays anchored at top) -->
+        <div class="destinations-list-container">
+          <div id="destinationsList" class="destinations-list"></div>
+        </div>
+
+        <!-- Add Platform Trigger & Platform Picker (Expands downward below destinations) -->
+        <div id="addPlatformWrap" class="add-platform-wrap">
+          <button type="button" id="btnToggleAddPlatforms" class="btn-add-platform-toggle" aria-haspopup="true" aria-expanded="false" data-i18n="btnAddPlatform">
+            + Add Platform
+          </button>
+
+          <div id="addPlatformsGrid" class="add-buttons-grid" style="display: none;">
+            <button type="button" id="btnAddYt" class="btn-add yt">
+              <svg class="platform-svg yt" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+              <span>YouTube</span>
+            </button>
+            <button type="button" id="btnAddFb" class="btn-add fb">
+              <svg class="platform-svg fb" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+              <span>Facebook</span>
+            </button>
+            <button type="button" id="btnAddTwitch" class="btn-add twitch">
+              <svg class="platform-svg twitch" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2.149 0l-1.612 4.119v16.8h5.9v3.081h3.081l3.08-3.081h4.632l6.219-6.219V0H2.149zm19.231 13.638l-3.693 3.693h-5.228l-3.081 3.081v-3.081H4.632V2.149h16.748v11.489zm-4.632-6.529h-2.149v5.901h2.149V7.109zm-5.9 0H8.699v5.901h2.149V7.109z"/></svg>
+              <span>Twitch</span>
+            </button>
+            <button type="button" id="btnAddKick" class="btn-add kick">
+              <svg class="platform-svg kick" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M1.333 0h7.62v7.619h3.809V3.81h3.81V0h7.618v11.429h-3.81v3.809h3.81V24h-7.619v-3.81h-3.81v-3.809H8.952V24H1.333V0z"/></svg>
+              <span>Kick</span>
+            </button>
+            <button type="button" id="btnAddCustomRtmp" class="btn-add custom-rtmp">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+              <span data-i18n="customRtmpLabel">Custom RTMP</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Discovery / Custom RTMP Form Card (Always appears below destinations) -->
         <div id="discoveryCard" class="discovery-card" style="display: none;">
           <div class="discovery-card-header">
             <span id="discoveryTitle" class="discovery-card-title">Confirm Destination</span>
-            <button type="button" id="btnCloseDiscovery" class="close-btn" aria-label="Close">✕</button>
+            <button type="button" id="btnCloseDiscovery" class="close-btn" aria-label="Close">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
           </div>
           <div id="discoveryBody" class="discovery-card-body"></div>
           <div class="discovery-card-actions">
-            <button type="button" id="btnConfirmDiscovery" class="btn-confirm">✓ Confirm & Add</button>
+            <button type="button" id="btnConfirmDiscovery" class="btn-confirm">Confirm &amp; Add</button>
             <button type="button" id="btnCancelDiscovery" class="btn-cancel">Cancel</button>
           </div>
         </div>
 
-        <!-- Single Add Platform Button & Expandable Grid -->
-        <div style="margin-bottom: 12px;">
-          <button type="button" id="btnToggleAddPlatforms" class="btn-primary" data-i18n="btnAddPlatform" style="background: #2563eb; font-size: 11px; padding: 9px 12px;">
-            + Add Platform
-          </button>
-        </div>
-
-        <div id="addPlatformsGrid" class="add-buttons-grid" style="display: none;">
-          <button type="button" id="btnAddYt" class="btn-add yt">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-            <span>YouTube</span>
-          </button>
-          <button type="button" id="btnAddFb" class="btn-add fb">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-            <span>Facebook</span>
-          </button>
-          <button type="button" id="btnAddTwitch" class="btn-add twitch">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2.149 0l-1.612 4.119v16.8h5.9v3.081h3.081l3.08-3.081h4.632l6.219-6.219V0H2.149zm19.231 13.638l-3.693 3.693h-5.228l-3.081 3.081v-3.081H4.632V2.149h16.748v11.489zm-4.632-6.529h-2.149v5.901h2.149V7.109zm-5.9 0H8.699v5.901h2.149V7.109z"/></svg>
-            <span>Twitch</span>
-          </button>
-          <button type="button" id="btnAddKick" class="btn-add kick">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M1.333 0h7.62v7.619h3.809V3.81h3.81V0h7.618v11.429h-3.81v3.809h3.81V24h-7.619v-3.81h-3.81v-3.809H8.952V24H1.333V0z"/></svg>
-            <span>Kick</span>
-          </button>
-          <button type="button" id="btnAddCustomRtmp" class="btn-add custom-rtmp">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-            <span data-i18n="customRtmpLabel">Custom RTMP</span>
-          </button>
-        </div>
-
-        <!-- Configured Destinations List -->
-        <div class="destinations-list-container">
-          <div id="destinationsList" class="destinations-list"></div>
-        </div>
+        <!-- Anchor for contextual connecting/error alerts below destinations -->
+        <div id="destAlertSlot" class="dest-alert-slot"></div>
       </div>
 
       <!-- Subpage 2: Mobile Remote Control -->
       <div id="subpageRemote" class="settings-subpage" style="display: none;">
-        <div id="remotePanel" class="remote-panel-card" style="display: block;">
-          <div class="remote-panel-header">
-            <div data-i18n="mobileRemoteTitle" class="remote-panel-title">📱 MOBILE REMOTE CONTROL</div>
-            <span class="remote-ready-badge">● Wi-Fi Ready</span>
+        <div id="remotePanel" class="settings-card remote-panel-card">
+          <div class="settings-card-header">
+            <div data-i18n="mobileRemoteTitle" class="settings-card-title">Mobile Remote Control</div>
+            <span class="status-pill status-pill-ready">Wi-Fi Ready</span>
           </div>
 
           <div class="remote-content-row">
@@ -293,16 +365,16 @@
 
             <div class="remote-meta-col">
               <div class="remote-pin-badge">
-                <span data-i18n="pairingPinLabel" style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">Pairing PIN</span>
+                <span data-i18n="pairingPinLabel" class="remote-pin-label">Pairing PIN</span>
                 <strong id="remotePinDisplay" class="remote-pin-number">----</strong>
               </div>
 
-              <button type="button" id="btnCopyRemoteUrl" class="btn-copy-remote" data-i18n="btnCopyRemoteLink">
-                📋 Copy Remote Link
+              <button type="button" id="btnCopyRemoteUrl" class="btn-secondary btn-full" data-i18n="btnCopyRemoteLink">
+                Copy Remote Link
               </button>
 
               <button type="button" id="btnToggleNetworkDetails" class="btn-net-details-toggle">
-                <span>▾ Direct Network Info</span>
+                <span>Network details</span>
               </button>
             </div>
           </div>
@@ -316,12 +388,14 @@
 
       <!-- Subpage 3: Account & License -->
       <div id="subpageAccount" class="settings-subpage" style="display: none;">
-        <div id="accountCard" class="account-card">
-          <div class="account-card-header">
-            <span data-i18n="accountPassTitle" class="account-card-title">ACCOUNT & LICENSE</span>
-            <span id="accountBadge" class="badge" data-i18n="freeEditionBadge" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: rgba(148, 163, 184, 0.15); color: #94a3b8; font-weight: 700;">FREE</span>
+        <div id="accountCard" class="account-page">
+          <div class="settings-card account-summary-card">
+            <div class="settings-card-header">
+              <span data-i18n="accountPassTitle" class="settings-card-title">License</span>
+              <span id="accountBadge" class="status-pill" data-i18n="freeEditionBadge">Free</span>
+            </div>
+            <div id="accountInfo" class="account-user-details" style="display: none;"></div>
           </div>
-          <div id="accountInfo" class="account-user-meta" style="display: none;"></div>
           <div id="accountActions" class="account-card-actions"></div>
         </div>
       </div>
@@ -329,76 +403,78 @@
       <!-- Subpage 4: General & Preferences -->
       <div id="subpageGeneral" class="settings-subpage" style="display: none;">
         <!-- Language Selector Card -->
-        <div id="preferencesCard" style="background: #131924; border: 1px solid #232d3f; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span data-i18n="preferencesTitle" style="font-size: 11px; font-weight: 700; letter-spacing: 0.5px; color: #94a3b8; text-transform: uppercase;">PREFERENCES</span>
+        <div id="preferencesCard" class="settings-card">
+          <div class="settings-card-header">
+            <span data-i18n="preferencesTitle" class="settings-card-title">Preferences</span>
           </div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <label for="langSelector" data-i18n="languageLabel" style="font-size: 12px; color: #cbd5e1; margin-bottom: 0;">Interface Language</label>
-            <select id="langSelector" style="background: #1e2434; color: #f1f5f9; border: 1px solid #334155; border-radius: 4px; padding: 4px 8px; font-size: 12px; outline: none; cursor: pointer;">
+          <div class="settings-row">
+            <label for="langSelector" data-i18n="languageLabel" class="settings-row-label">Interface Language</label>
+            <select id="langSelector" class="select-compact">
               <option value="en">English (US)</option>
               <option value="ar">العربية (Arabic)</option>
             </select>
           </div>
         </div>
 
-        <!-- OBS WebSocket Connection Card -->
-        <div style="background: #131924; border: 1px solid #232d3f; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.5px; color: #94a3b8; text-transform: uppercase;">OBS STUDIO CONNECTION</span>
-            <span id="obsWsStatusBadge" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: rgba(16, 185, 129, 0.15); color: #10b981;">CONNECTED</span>
+        <!-- System Info -->
+        <div class="settings-card">
+          <div class="settings-card-header">
+            <span class="settings-card-title" data-i18n="systemInfoTitle">System Info</span>
+            <span class="settings-version-tag">v1.1.0</span>
           </div>
-          <div style="font-size: 11px; color: #cbd5e1; font-family: var(--font-mono); margin-bottom: 8px;" id="obsWsEndpointDisplay">
-            ws://127.0.0.1:4455
-          </div>
-          <button type="button" id="btnReconnectObsSettings" class="btn-account-link" style="width: auto; padding: 5px 12px; font-size: 11px; color: #38bdf8; border-color: #0284c7;">
-            🔄 Reconnect OBS WebSocket
-          </button>
-        </div>
-
-        <!-- Diagnostics & System Info -->
-        <div style="background: #131924; border: 1px solid #232d3f; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.5px; color: #94a3b8; text-transform: uppercase;" data-i18n="systemInfoTitle">SYSTEM INFO</span>
-            <span style="font-size: 10px; color: #64748b; font-family: var(--font-mono);">v1.1.0</span>
-          </div>
-          <div style="font-size: 11px; color: #94a3b8; line-height: 1.5;">
-            Cloud Orchestrator: <span style="color: #38bdf8;">simple-streamer.bdjlmn.com</span><br>
-            Local Bridge: <span style="color: #10b981;">127.0.0.1:45455</span>
+          <div class="settings-kv-list">
+            <div class="settings-kv-row">
+              <span class="settings-kv-key">Local Bridge</span>
+              <span class="settings-kv-val">127.0.0.1:45455</span>
+            </div>
           </div>
         </div>
 
         <!-- Uninstall -->
-        <div style="background: #131924; border: 1px solid #232d3f; border-radius: 8px; padding: 12px 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.5px; color: #94a3b8; text-transform: uppercase;">UNINSTALL</span>
+        <div class="settings-card">
+          <div class="settings-card-header">
+            <span class="settings-card-title">Uninstall</span>
           </div>
-          <div style="font-size: 11px; color: #94a3b8; line-height: 1.45; margin-bottom: 10px;">
+          <p class="settings-card-desc">
             Cleanly removes the OBS plugin, background bridge, and dock entry.
+          </p>
+          <div class="settings-card-actions">
+            <button type="button" id="btnOpenUninstaller" class="btn-danger-subtle">
+              Open Uninstaller in Folder
+            </button>
           </div>
-          <button type="button" id="btnOpenUninstaller" class="btn-account-link" style="width: auto; padding: 6px 12px; font-size: 11px; color: #f87171; border-color: rgba(248, 113, 113, 0.35);">
-            Open Uninstaller in Folder
-          </button>
-          <div id="uninstallFallbackHint" style="display: none; margin-top: 8px; font-size: 10px; color: #cbd5e1; line-height: 1.45;"></div>
+          <div id="uninstallFallbackHint" class="settings-hint" style="display: none;"></div>
         </div>
 
         <!-- App Data & Maintenance -->
-        <div style="background: #131924; border: 1px solid #232d3f; border-radius: 8px; padding: 12px 14px; margin-top: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.5px; color: #94a3b8; text-transform: uppercase;" data-i18n="appDataTitle">APP DATA & MAINTENANCE</span>
+        <div class="settings-card">
+          <div class="settings-card-header">
+            <span class="settings-card-title" data-i18n="appDataTitle">App Data &amp; Maintenance</span>
           </div>
-          <div style="font-size: 11px; color: #64748b; line-height: 1.4; margin-bottom: 10px;" data-i18n="resetDataDesc">
+          <p class="settings-card-desc" data-i18n="resetDataDesc">
             Clear saved broadcast destinations, cached tokens, and local preferences to start fresh.
+          </p>
+          <div class="settings-card-actions">
+            <button type="button" id="btnResetLocalData" class="btn-danger-subtle btn-full" data-i18n="btnResetApp">
+              Reset App Data &amp; Cache
+            </button>
           </div>
-          <button type="button" id="btnResetLocalData" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 7px 12px; cursor: pointer; width: 100%; transition: background 0.15s;" data-i18n="btnResetApp">
-            ⚠️ Reset App Data & Cache
-          </button>
         </div>
       </div>
     </div>
-  </div>
+  </main>
+
+  <!-- 3. Fixed Bottom Action Bar (Broadcast View only) -->
+  <footer class="dock-footer action-container" id="dockFooter">
+    <button id="actionBtn" type="button" class="btn-primary">
+      <span id="actionBtnIcon" class="btn-action-icon" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+      </span>
+      <span id="actionBtnText" data-i18n="startBroadcast">Start Broadcast</span>
+    </button>
+  </footer>
 
   <script src="./vendor/qrcode.min.js"></script>
-  <script type="module" src="./app.js?v=20261116_2020"></script>
+  <script type="module" src="./app.js?v=20261217_1815"></script>
 </body>
 </html>

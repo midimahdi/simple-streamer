@@ -54,7 +54,7 @@ const state = {
   },
   proOffer: {
     dealActive: true,
-    ctaLabel: '⚡ Claim Lifetime Pass ($5 Once) ↗',
+    ctaLabel: 'Claim Lifetime Pass ($5) ↗',
     alertCtaLabel: 'LIFETIME PASS ($5) ↗',
     paymentUrl: 'https://buy.stripe.com/fZuaEXafk39B03W6e85EY02',
     expiresAt: null,
@@ -73,10 +73,16 @@ const el = {
   statusBadge: document.getElementById('statusBadge'),
   toggleDiagBtn: document.getElementById('toggleDiagBtn'),
   toggleRemoteBtn: document.getElementById('toggleRemoteBtn'),
+  brandHeader: document.getElementById('brandHeader'),
   brandTitle: document.getElementById('brandTitle'),
   brandSub: document.getElementById('brandSub'),
+  dockMain: document.getElementById('dockMain'),
+  dockFooter: document.getElementById('dockFooter'),
   actionContainer: document.querySelector('.action-container'),
+  actionBtnIcon: document.getElementById('actionBtnIcon'),
+  btnQuickManageDest: document.getElementById('btnQuickManageDest'),
   alertBox: document.getElementById('alertBox'),
+  destAlertSlot: document.getElementById('destAlertSlot'),
   alertCloseBtn: document.getElementById('alertCloseBtn'),
   alertTitle: document.getElementById('alertTitle'),
   alertMsg: document.getElementById('alertMsg'),
@@ -100,7 +106,21 @@ const el = {
   lessonTitle: document.getElementById('lessonTitle'),
   lessonDescription: document.getElementById('lessonDescription'),
   titleCounter: document.getElementById('titleCounter'),
-  templateSelector: document.getElementById('templateSelector'),
+  descCounter: document.getElementById('descCounter'),
+  templateSelector: document.getElementById('presetPickerWrap'),
+  presetPickerWrap: document.getElementById('presetPickerWrap'),
+  presetTriggerBtn: document.getElementById('presetTriggerBtn'),
+  presetTriggerLabel: document.getElementById('presetTriggerLabel'),
+  presetDirtyBadge: document.getElementById('presetDirtyBadge'),
+  presetPopover: document.getElementById('presetPopover'),
+  presetList: document.getElementById('presetList'),
+  btnPresetUpdateActive: document.getElementById('btnPresetUpdateActive'),
+  btnPresetUpdateActiveText: document.getElementById('btnPresetUpdateActiveText'),
+  btnPresetShowCreate: document.getElementById('btnPresetShowCreate'),
+  presetCreateForm: document.getElementById('presetCreateForm'),
+  presetNameInput: document.getElementById('presetNameInput'),
+  btnPresetConfirmCreate: document.getElementById('btnPresetConfirmCreate'),
+  btnPresetCancelCreate: document.getElementById('btnPresetCancelCreate'),
   thumbnailInput: document.getElementById('thumbnailInput'),
   thumbnailDropzone: document.getElementById('thumbnailDropzone'),
   thumbnailPrompt: document.getElementById('thumbnailPrompt'),
@@ -279,12 +299,53 @@ async function checkLocalBridgeHealth(isManual = false) {
   return alive;
 }
 
+const UI_ICONS = {
+  settings: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>`,
+  close: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`,
+  back: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>`,
+  play: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`,
+  stop: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>`,
+  check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+  trash: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`,
+  radio: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49"></path></svg>`,
+};
+
+function setActionBtnIcon(iconKey) {
+  if (!el.actionBtnIcon) return;
+  if (!iconKey || !UI_ICONS[iconKey]) {
+    el.actionBtnIcon.style.display = 'none';
+    el.actionBtnIcon.innerHTML = '';
+  } else {
+    el.actionBtnIcon.style.display = 'inline-flex';
+    el.actionBtnIcon.innerHTML = UI_ICONS[iconKey];
+  }
+}
+
+let pendingEndStreamConfirm = false;
+let pendingEndStreamTimer = null;
+
+function resetEndStreamConfirm() {
+  pendingEndStreamConfirm = false;
+  if (pendingEndStreamTimer) {
+    clearTimeout(pendingEndStreamTimer);
+    pendingEndStreamTimer = null;
+  }
+  if (state.isStreaming && el.actionBtn && el.actionBtnText) {
+    el.actionBtn.classList.remove('confirming');
+    el.actionBtnText.textContent = t('endBroadcast');
+  }
+}
+
 function updateActionBtnState() {
   updateBridgeHealthBanner();
+  if (!state.isStreaming && pendingEndStreamConfirm) {
+    resetEndStreamConfirm();
+  }
   if (state.isExternalStream) {
     el.actionBtn.disabled = true;
     el.actionBtn.className = 'btn-primary external-live';
-    el.actionBtnText.textContent = t('obsStreamingExternal') || '● OBS STREAMING (EXTERNAL)';
+    setActionBtnIcon('radio');
+    el.actionBtnText.textContent = t('obsStreamingExternal') || 'OBS Streaming (External)';
     el.actionBtn.title = t('externalStreamAlertMsg') || 'OBS is currently broadcasting via external controls or another plugin.';
     return;
   }
@@ -292,14 +353,21 @@ function updateActionBtnState() {
 
   if (state.isStreaming) {
     el.actionBtn.disabled = false;
-    el.actionBtn.className = 'btn-primary stop';
-    el.actionBtnText.textContent = t('endBroadcast');
+    setActionBtnIcon('stop');
+    if (pendingEndStreamConfirm) {
+      el.actionBtn.className = 'btn-primary stop confirming';
+      el.actionBtnText.textContent = t('confirmEndStreamBtn');
+    } else {
+      el.actionBtn.className = 'btn-primary stop';
+      el.actionBtnText.textContent = t('endBroadcast');
+    }
     return;
   }
 
   if (state.isPreparing) {
     el.actionBtn.disabled = true;
     el.actionBtn.className = 'btn-primary';
+    setActionBtnIcon(null);
     el.actionBtnText.textContent = t('startingBroadcast');
     return;
   }
@@ -307,6 +375,7 @@ function updateActionBtnState() {
   if (state.isEnding) {
     el.actionBtn.disabled = true;
     el.actionBtn.className = 'btn-primary';
+    setActionBtnIcon(null);
     el.actionBtnText.textContent = t('stoppingBroadcast');
     return;
   }
@@ -314,6 +383,7 @@ function updateActionBtnState() {
   if (!state.obs.isConnected) {
     el.actionBtn.disabled = true;
     el.actionBtn.className = 'btn-primary';
+    setActionBtnIcon(null);
     el.actionBtnText.textContent = t('connectingObs');
     return;
   }
@@ -326,6 +396,7 @@ function updateActionBtnState() {
   if (enabledTargets.length === 0) {
     el.actionBtn.disabled = true;
     el.actionBtn.className = 'btn-primary';
+    setActionBtnIcon(null);
     el.actionBtnText.textContent = t('selectDestFirst');
     return;
   }
@@ -334,6 +405,7 @@ function updateActionBtnState() {
   if (hasInvalid) {
     el.actionBtn.disabled = true;
     el.actionBtn.className = 'btn-primary';
+    setActionBtnIcon(null);
     el.actionBtnText.textContent = t('destError');
     return;
   }
@@ -341,6 +413,7 @@ function updateActionBtnState() {
   // Ready to stream
   el.actionBtn.disabled = false;
   el.actionBtn.className = 'btn-primary';
+  setActionBtnIcon('play');
   el.actionBtnText.textContent = t('startBroadcast');
 }
 
@@ -362,12 +435,31 @@ function setStatus(text, type = 'connected') {
  * @param {string} message
  * @param {Array} actions
  * @param {'info'|'success'|'warning'|'error'} type
+ * @param {boolean} allowHtml - Opt-in for trusted static HTML strings only
  */
-function showAlert(title, message, actions = [], type = 'info') {
+function placeAlertBoxForCurrentView() {
   if (!el.alertBox) return;
+  if (nav.currentView === 'destinations' && el.destAlertSlot) {
+    if (el.alertBox.parentElement !== el.destAlertSlot) {
+      el.destAlertSlot.appendChild(el.alertBox);
+    }
+  } else if (el.dockMain && el.viewBroadcast) {
+    if (el.alertBox.parentElement !== el.dockMain) {
+      el.dockMain.insertBefore(el.alertBox, el.viewBroadcast);
+    }
+  }
+}
+
+function showAlert(title, message, actions = [], type = 'info', allowHtml = false) {
+  if (!el.alertBox) return;
+  placeAlertBoxForCurrentView();
   el.alertBox.className = `alert-box ${type}`;
   el.alertTitle.textContent = title;
-  el.alertMsg.textContent = message;
+  if (allowHtml) {
+    el.alertMsg.innerHTML = message;
+  } else {
+    el.alertMsg.textContent = message;
+  }
   el.alertActions.innerHTML = '';
 
   const finalActions = Array.isArray(actions) ? [...actions] : [];
@@ -389,6 +481,9 @@ function showAlert(title, message, actions = [], type = 'info') {
   });
 
   el.alertBox.style.display = 'block';
+  if (nav.currentView === 'destinations') {
+    el.alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 }
 
 function clearAlert() {
@@ -481,10 +576,14 @@ async function processThumbnailFile(file) {
  * Title Guard & Dynamic Character Counter
  * -------------------------------------------------------------
  */
+function formatCharCounter(len, max) {
+  return getLanguage() === 'ar' ? `${max}/${len}` : `${len}/${max}`;
+}
+
 function updateTitleCounter() {
   if (!el.lessonTitle || !el.titleCounter) return;
   const len = el.lessonTitle.value.length;
-  el.titleCounter.textContent = `${len}/100`;
+  el.titleCounter.textContent = formatCharCounter(len, 100);
   if (len >= 100) {
     el.titleCounter.style.color = '#ef4444';
     el.titleCounter.style.fontWeight = 'bold';
@@ -496,6 +595,23 @@ function updateTitleCounter() {
     el.titleCounter.style.fontWeight = 'normal';
   }
   updateTextDirection(el.lessonTitle);
+}
+
+function updateDescCounter() {
+  if (!el.lessonDescription || !el.descCounter) return;
+  const len = el.lessonDescription.value.length;
+  el.descCounter.textContent = formatCharCounter(len, 5000);
+  if (len >= 5000) {
+    el.descCounter.style.color = '#ef4444';
+    el.descCounter.style.fontWeight = 'bold';
+  } else if (len >= 4500) {
+    el.descCounter.style.color = '#f59e0b';
+    el.descCounter.style.fontWeight = '600';
+  } else {
+    el.descCounter.style.color = 'var(--text-muted)';
+    el.descCounter.style.fontWeight = 'normal';
+  }
+  updateTextDirection(el.lessonDescription);
 }
 
 /**
@@ -622,14 +738,14 @@ function getProOffer() {
   const paymentUrl = offer.paymentUrl || state.config.stripePaymentUrl || 'https://buy.stripe.com/fZuaEXafk39B03W6e85EY02';
   return {
     dealActive: isDealActive,
-    title: isDealActive ? '🔥 LIFETIME FOUNDING DEAL — $5 ONCE' : '⭐ SIMPLE STREAMER PRO ($12/YR)',
-    dealBadge: isDealActive ? 'LIMITED DEAL' : 'ANNUAL',
+    title: isDealActive ? 'Lifetime Founding Pass — $5 Once' : 'Simple Streamer Pro ($12/yr)',
+    dealBadge: isDealActive ? 'Limited Deal' : 'Annual',
     ctaLabel: isDealActive
-      ? (offer.ctaLabel || '⚡ Claim Lifetime Pass ($5 Once) ↗')
-      : '⚡ Upgrade to Pro ($12/yr) ↗',
+      ? (offer.ctaLabel || 'Claim Lifetime Pass ($5) ↗')
+      : 'Upgrade to Pro ($12/yr) ↗',
     alertCtaLabel: isDealActive
-      ? (offer.alertCtaLabel || 'LIFETIME PASS ($5) ↗')
-      : 'UPGRADE PRO ↗',
+      ? (offer.alertCtaLabel || 'Lifetime Pass ($5) ↗')
+      : 'Upgrade Pro ↗',
     paymentUrl,
   };
 }
@@ -712,51 +828,56 @@ function updateAccountUI(data) {
     const maxDevices = data.max_devices || 2;
 
     if (el.accountBadge) {
+      el.accountBadge.removeAttribute('style');
+      el.accountBadge.className = 'status-pill';
       if (isFounding) {
         el.accountBadge.textContent = t('founding100Badge');
-        el.accountBadge.style.background = 'rgba(245, 158, 11, 0.2)';
-        el.accountBadge.style.color = '#fbbf24';
-        el.accountBadge.style.border = '1px solid rgba(245, 158, 11, 0.4)';
+        el.accountBadge.classList.add('status-pill-founding');
       } else if (isPro) {
         el.accountBadge.textContent = t('proEditionBadge');
-        el.accountBadge.style.background = 'rgba(52, 211, 153, 0.2)';
-        el.accountBadge.style.color = '#34d399';
-        el.accountBadge.style.border = '1px solid rgba(52, 211, 153, 0.4)';
+        el.accountBadge.classList.add('status-pill-ready');
       } else {
         el.accountBadge.textContent = t('freeEditionBadge');
-        el.accountBadge.style.background = 'rgba(148, 163, 184, 0.15)';
-        el.accountBadge.style.color = '#94a3b8';
-        el.accountBadge.style.border = 'none';
       }
     }
 
+    if (el.brandHeader) {
+      el.brandHeader.classList.toggle('is-founding', Boolean(isFounding));
+      el.brandHeader.classList.toggle('is-pro', Boolean(!isFounding && isPro));
+      el.brandHeader.title = isFounding
+        ? 'Simple Streamer — Founding Member'
+        : isPro
+          ? 'Simple Streamer — Pro'
+          : 'Simple Streamer';
+    }
+
     if (el.btnHeaderAccount) {
-      if (isFounding) {
-        el.btnHeaderAccount.textContent = t('foundingBadge');
-        el.btnHeaderAccount.style.color = '#fbbf24';
-        el.btnHeaderAccount.style.borderColor = 'rgba(245, 158, 11, 0.5)';
-        el.btnHeaderAccount.style.background = 'rgba(245, 158, 11, 0.15)';
-      } else if (isPro) {
-        el.btnHeaderAccount.textContent = t('proBadge');
-        el.btnHeaderAccount.style.color = '#34d399';
-        el.btnHeaderAccount.style.borderColor = 'rgba(52, 211, 153, 0.5)';
-        el.btnHeaderAccount.style.background = 'rgba(52, 211, 153, 0.15)';
+      el.btnHeaderAccount.className = 'header-account-btn';
+      el.btnHeaderAccount.removeAttribute('style');
+      if (isFounding || isPro) {
+        // Founding / Pro status is represented subtly on the brand header instead of a badge button
+        el.btnHeaderAccount.style.display = 'none';
       } else {
         el.btnHeaderAccount.textContent = t('freeBadge');
-        el.btnHeaderAccount.style.color = '#94a3b8';
-        el.btnHeaderAccount.style.borderColor = '#334155';
-        el.btnHeaderAccount.style.background = 'rgba(148, 163, 184, 0.15)';
+        el.btnHeaderAccount.style.display = nav.currentView === 'broadcast' ? '' : 'none';
       }
     }
 
     if (el.accountInfo) {
-      el.accountInfo.style.display = 'block';
+      el.accountInfo.style.display = 'flex';
       const planText = isFounding ? t('lifetimePassText') : isPro ? t('activeProSubText') : t('freeCoreText');
       const linkedText = t('machinesLinked', { count: deviceCount, max: maxDevices });
       el.accountInfo.innerHTML = `
         <div class="account-user-email">${escapeHtml(email)}</div>
-        <div class="account-user-meta">
-          ${planText} · <span class="account-devices-count">${linkedText}</span>
+        <div class="account-kv-list">
+          <div class="account-kv-row">
+            <span class="account-kv-key">Plan</span>
+            <span class="account-kv-val">${escapeHtml(planText)}</span>
+          </div>
+          <div class="account-kv-row">
+            <span class="account-kv-key">Devices</span>
+            <span class="account-kv-val">${escapeHtml(linkedText)}</span>
+          </div>
         </div>
       `;
     }
@@ -781,16 +902,19 @@ function updateAccountUI(data) {
       localStorage.removeItem('simple_streamer_account_session');
     } catch (_) {}
     if (el.accountBadge) {
+      el.accountBadge.removeAttribute('style');
+      el.accountBadge.className = 'status-pill';
       el.accountBadge.textContent = t('freeEditionBadge');
-      el.accountBadge.style.background = 'rgba(148, 163, 184, 0.15)';
-      el.accountBadge.style.color = '#94a3b8';
-      el.accountBadge.style.border = 'none';
+    }
+    if (el.brandHeader) {
+      el.brandHeader.classList.remove('is-founding', 'is-pro');
+      el.brandHeader.title = 'Simple Streamer';
     }
     if (el.btnHeaderAccount) {
-      el.btnHeaderAccount.textContent = '⚡ Upgrade Pro';
-      el.btnHeaderAccount.style.color = '#fbbf24';
-      el.btnHeaderAccount.style.borderColor = 'rgba(245, 158, 11, 0.5)';
-      el.btnHeaderAccount.style.background = 'rgba(245, 158, 11, 0.15)';
+      el.btnHeaderAccount.className = 'header-account-btn plan-upgrade';
+      el.btnHeaderAccount.removeAttribute('style');
+      el.btnHeaderAccount.textContent = 'Upgrade Pro';
+      el.btnHeaderAccount.style.display = nav.currentView === 'broadcast' ? '' : 'none';
     }
     if (el.accountInfo) {
       el.accountInfo.style.display = 'none';
@@ -799,31 +923,29 @@ function updateAccountUI(data) {
     if (el.accountActions) {
       const offer = getProOffer();
       el.accountActions.innerHTML = `
-        <div class="pro-offer-card" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 12px; margin-bottom: 12px; width: 100%; box-sizing: border-box;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; letter-spacing: 0.3px;">${escapeHtml(offer.title)}</span>
-          </div>
-          <div style="font-size: 11px; color: #fde68a; line-height: 1.5; margin-bottom: 12px;">
-            <div style="display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px;">
-              <span style="color: #fbbf24; font-weight: 700; flex-shrink: 0;">✓</span>
-              <span>1-Click broadcast with synced title, description & thumbnail</span>
+        <div class="account-offer-card">
+          <div class="account-offer-title">${escapeHtml(offer.title)}</div>
+          <div class="account-offer-list">
+            <div class="account-offer-item">
+              <span class="account-offer-check">${UI_ICONS.check}</span>
+              <span>1-click broadcast with synced title, description &amp; thumbnail</span>
             </div>
-            <div style="display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px;">
-              <span style="color: #fbbf24; font-weight: 700; flex-shrink: 0;">✓</span>
-              <span>Update stream title & info mid-broadcast without stopping OBS</span>
+            <div class="account-offer-item">
+              <span class="account-offer-check">${UI_ICONS.check}</span>
+              <span>Update stream info mid-broadcast without stopping OBS</span>
             </div>
-            <div style="display: flex; align-items: flex-start; gap: 6px;">
-              <span style="color: #fbbf24; font-weight: 700; flex-shrink: 0;">✓</span>
-              <span>Mobile phone remote control over internet or cellular</span>
+            <div class="account-offer-item">
+              <span class="account-offer-check">${UI_ICONS.check}</span>
+              <span>Mobile remote control over Wi-Fi or cellular</span>
             </div>
           </div>
-          <button type="button" id="btnUpgradePro" class="btn-account-primary" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; font-weight: 800; border: none; padding: 9px 12px; width: 100%; border-radius: 6px; cursor: pointer; font-size: 11px; display: flex; align-items: center; justify-content: center; gap: 6px;">${escapeHtml(offer.ctaLabel)}</button>
+          <button type="button" id="btnUpgradePro" class="btn-account-upgrade">${escapeHtml(offer.ctaLabel)}</button>
         </div>
 
-        <div style="width: 100%; text-align: center; margin-top: 2px;">
-          <div style="font-size: 10px; color: #64748b; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Already have a license?</div>
-          <button type="button" id="btnSignInAccount" class="btn-account-secondary" style="width: 100%; font-size: 11px; padding: 7px 10px; background: #1e2434; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px; cursor: pointer; font-weight: 600;">${t('btnSignInClaim')}</button>
-          <button type="button" id="btnLinkToken" style="background: none; border: none; color: #64748b; font-size: 10px; cursor: pointer; text-decoration: underline; margin-top: 8px; padding: 2px;">Have an offline license key? Paste token</button>
+        <div class="account-signin-block">
+          <div class="account-signin-label">Already have a license?</div>
+          <button type="button" id="btnSignInAccount" class="btn-account-link">${t('btnSignInClaim')}</button>
+          <button type="button" id="btnLinkToken" class="btn-account-token-link">Have an offline license key? Paste token</button>
         </div>
       `;
       const btnUp = document.getElementById('btnUpgradePro');
@@ -929,35 +1051,29 @@ function startAccountSignInFlow() {
   const loginUrl = `https://simple-streamer.bdjlmn.com/login?session=${sessionId}`;
   openExternalUrl(loginUrl);
   logDiag('Waiting for account authentication in browser...');
-  showAlert(
-    'SIGNING IN',
-    'Opening in your default browser... If your system opened inside OBS, simply paste the link into Chrome, Firefox, or Safari.',
-    [
-      {
-        label: '📋 COPY LINK',
-        onClick: () => {
-          navigator.clipboard.writeText(loginUrl);
-          showAlert('COPIED!', 'Link copied to clipboard. Paste into your browser to log in.', [], 'success');
-          setTimeout(() => {
-            if (accountAuthPollTimer) {
-              showAlert('SIGNING IN', 'Waiting for authorization in browser...', [
-                { label: '📋 COPY LINK', onClick: () => navigator.clipboard.writeText(loginUrl) },
-                { label: 'CANCEL', onClick: () => { clearInterval(accountAuthPollTimer); accountAuthPollTimer = null; clearAlert(); } }
-              ]);
-            }
-          }, 1500);
-        }
+  const actions = [
+    {
+      label: 'Copy Link',
+      onClick: () => {
+        navigator.clipboard.writeText(loginUrl).catch(() => {});
+        showAlert('Link copied', 'Paste the link into your browser to continue.', [], 'success');
+        setTimeout(() => {
+          if (accountAuthPollTimer) {
+            showAlert('Signing in', 'Waiting for sign-in in your browser...', actions, 'info');
+          }
+        }, 1500);
       },
-      {
-        label: 'CANCEL',
-        onClick: () => {
-          if (accountAuthPollTimer) clearInterval(accountAuthPollTimer);
-          accountAuthPollTimer = null;
-          clearAlert();
-        }
-      }
-    ]
-  );
+    },
+    {
+      label: 'Cancel',
+      onClick: () => {
+        if (accountAuthPollTimer) clearInterval(accountAuthPollTimer);
+        accountAuthPollTimer = null;
+        clearAlert();
+      },
+    },
+  ];
+  showAlert('Signing in', 'Finish signing in in your browser to link your account.', actions, 'info');
   startAccountAuthPoll(sessionId);
 }
 
@@ -1000,7 +1116,10 @@ function startAccountAuthPoll(sessionId) {
  * Metadata Real-Time Two-Way Sync (Local Bridge & Remote Phone)
  * -------------------------------------------------------------
  */
+let lastLocalMetadataEditAt = 0;
+
 function syncMetadataToBridgeAndRemote(titleOverride, descOverride) {
+  lastLocalMetadataEditAt = Date.now();
   const titleEl = document.getElementById('lessonTitle');
   const descEl = document.getElementById('lessonDescription');
 
@@ -1144,55 +1263,205 @@ function isPresetDirty() {
          (curDesc !== activeTpl.description && curDesc !== appliedDesc);
 }
 
-function renderTemplateOptions() {
-  if (!el.templateSelector) return;
+let presetConfirmDeleteId = null;
+
+function isPresetPopoverOpen() {
+  return Boolean(el.presetPopover && el.presetPopover.style.display !== 'none');
+}
+
+function closePresetPopover() {
+  if (!el.presetPopover || !el.presetTriggerBtn) return;
+  el.presetPopover.style.display = 'none';
+  el.presetTriggerBtn.setAttribute('aria-expanded', 'false');
+  presetConfirmDeleteId = null;
+  hidePresetCreateForm();
+}
+
+function openPresetPopover() {
+  if (!el.presetPopover || !el.presetTriggerBtn) return;
+  presetConfirmDeleteId = null;
+  hidePresetCreateForm();
+  renderTemplateOptions();
+  el.presetPopover.style.display = 'block';
+  el.presetTriggerBtn.setAttribute('aria-expanded', 'true');
+}
+
+function togglePresetPopover() {
+  if (isPresetPopoverOpen()) closePresetPopover();
+  else openPresetPopover();
+}
+
+function showPresetCreateForm() {
+  if (!el.presetCreateForm || !el.btnPresetShowCreate || !el.presetNameInput) return;
+  el.btnPresetShowCreate.style.display = 'none';
+  el.presetCreateForm.style.display = 'flex';
+  const curTitle = el.lessonTitle ? el.lessonTitle.value.trim() : '';
+  el.presetNameInput.value = curTitle.slice(0, 60);
+  el.presetNameInput.focus();
+  el.presetNameInput.select();
+}
+
+function hidePresetCreateForm() {
+  if (el.presetCreateForm) el.presetCreateForm.style.display = 'none';
+  if (el.btnPresetShowCreate) el.btnPresetShowCreate.style.display = 'flex';
+}
+
+function applyPresetById(presetId) {
   const templates = getSavedTemplates();
-  el.templateSelector.innerHTML = '';
+  const selected = templates.find((tpl) => tpl.id === presetId);
+  if (!selected) return;
 
-  const defaultOpt = document.createElement('option');
-  defaultOpt.value = '';
-  defaultOpt.textContent = t('presetsHeader');
-  if (!activePresetId) defaultOpt.selected = true;
-  el.templateSelector.appendChild(defaultOpt);
+  activePresetId = selected.id;
+  localStorage.setItem('simple_streamer_active_preset', selected.id);
 
-  const activeTpl = templates.find((t) => t.id === activePresetId);
+  const interpolatedTitle = applyTemplateVariables(selected.title).slice(0, 100);
+  const interpolatedDesc = applyTemplateVariables(selected.description);
+
+  if (el.lessonTitle) {
+    el.lessonTitle.value = interpolatedTitle;
+    localStorage.setItem('dock_lessonTitle', interpolatedTitle);
+    updateTextDirection(el.lessonTitle);
+  }
+  if (el.lessonDescription) {
+    el.lessonDescription.value = interpolatedDesc;
+    localStorage.setItem('dock_lessonDescription', interpolatedDesc);
+    updateTextDirection(el.lessonDescription);
+  }
+  updateTitleCounter();
+  updateDescCounter();
+  lastLocalMetadataEditAt = Date.now();
+  syncMetadataToBridgeAndRemote(interpolatedTitle, interpolatedDesc);
+  logDiag(`Applied preset: "${selected.name}"`);
+  renderTemplateOptions();
+  closePresetPopover();
+}
+
+function saveChangesToActivePreset() {
+  const templates = getSavedTemplates();
+  const tpl = templates.find((item) => item.id === activePresetId);
+  if (!tpl) return;
+  tpl.title = el.lessonTitle ? el.lessonTitle.value.trim() : '';
+  tpl.description = el.lessonDescription ? el.lessonDescription.value.trim() : '';
+  tpl.updated_at = new Date().toISOString();
+  localStorage.setItem('simple_streamer_templates', JSON.stringify(templates));
+  renderTemplateOptions();
+  logDiag(`Saved changes to preset "${tpl.name}".`);
+  syncPresetsWithCloud(false);
+  closePresetPopover();
+}
+
+function createPresetFromCurrent(rawName) {
+  const name = (rawName || '').trim();
+  if (!name) return;
+  const currentTitle = el.lessonTitle ? el.lessonTitle.value.trim() : '';
+  const currentDesc = el.lessonDescription ? el.lessonDescription.value.trim() : '';
+  const templates = getSavedTemplates();
+  const newTpl = {
+    id: 'tpl_' + Date.now(),
+    name,
+    title: currentTitle,
+    description: currentDesc,
+    updated_at: new Date().toISOString(),
+  };
+  templates.push(newTpl);
+  localStorage.setItem('simple_streamer_templates', JSON.stringify(templates));
+  activePresetId = newTpl.id;
+  localStorage.setItem('simple_streamer_active_preset', newTpl.id);
+  logDiag(`Created preset: "${newTpl.name}"`);
+  syncPresetsWithCloud(false);
+  renderTemplateOptions();
+  closePresetPopover();
+}
+
+function deletePresetById(presetId) {
+  const templates = getSavedTemplates();
+  const idx = templates.findIndex((item) => item.id === presetId);
+  if (idx < 0) return;
+  const removed = templates.splice(idx, 1)[0];
+  recordDeletedPresetId(removed.id);
+  if (activePresetId === removed.id) {
+    activePresetId = '';
+    localStorage.removeItem('simple_streamer_active_preset');
+  }
+  presetConfirmDeleteId = null;
+  localStorage.setItem('simple_streamer_templates', JSON.stringify(templates));
+  logDiag(`Deleted preset: "${removed.name}"`);
+  syncPresetsWithCloud(false);
+  renderTemplateOptions();
+}
+
+function renderTemplateOptions() {
+  if (!el.presetTriggerBtn || !el.presetList) return;
+  const templates = getSavedTemplates();
+  const activeTpl = templates.find((item) => item.id === activePresetId);
   const dirty = isPresetDirty();
 
-  // ONLY show "Save changes" if a preset is active AND has unsaved modifications
-  if (activeTpl && dirty) {
-    const updateOpt = document.createElement('option');
-    updateOpt.value = '__update__';
-    updateOpt.textContent = t('savePresetTo', { name: activeTpl.name });
-    el.templateSelector.appendChild(updateOpt);
+  // Compact inline trigger label & state
+  el.presetTriggerBtn.classList.toggle('has-active', Boolean(activeTpl));
+  if (el.presetTriggerLabel) {
+    el.presetTriggerLabel.textContent = activeTpl ? activeTpl.name : t('presetsHeader');
+  }
+  if (el.presetDirtyBadge) {
+    el.presetDirtyBadge.style.display = activeTpl && dirty ? 'inline-block' : 'none';
+  }
+  if (el.btnPresetUpdateActive && el.btnPresetUpdateActiveText) {
+    if (activeTpl && dirty) {
+      el.btnPresetUpdateActive.style.display = 'flex';
+      el.btnPresetUpdateActiveText.textContent = t('savePresetTo', { name: activeTpl.name });
+    } else {
+      el.btnPresetUpdateActive.style.display = 'none';
+    }
   }
 
-  const newOpt = document.createElement('option');
-  newOpt.value = '__new__';
-  newOpt.textContent = t('newPreset');
-  el.templateSelector.appendChild(newOpt);
+  // Saved presets list (name only, single compact line per preset)
+  el.presetList.innerHTML = '';
+  if (templates.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'preset-empty';
+    empty.textContent = 'No presets saved yet.';
+    el.presetList.appendChild(empty);
+    return;
+  }
 
   templates.forEach((tpl) => {
-    const opt = document.createElement('option');
-    opt.value = tpl.id;
-    opt.textContent = `📋 ${tpl.name}`;
-    if (tpl.id === activePresetId && !dirty) opt.selected = true;
-    el.templateSelector.appendChild(opt);
+    const isActive = tpl.id === activePresetId;
+    const isConfirming = presetConfirmDeleteId === tpl.id;
+    const row = document.createElement('div');
+    row.className = `preset-item${isActive ? ' active' : ''}`;
+
+    const selectBtn = document.createElement('button');
+    selectBtn.type = 'button';
+    selectBtn.className = 'preset-item-btn';
+    selectBtn.innerHTML = `
+      <span class="preset-item-check">${isActive ? UI_ICONS.check : ''}</span>
+      <span class="preset-item-name">${escapeHtml(tpl.name)}</span>
+    `;
+    selectBtn.onclick = () => applyPresetById(tpl.id);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = `preset-item-del${isConfirming ? ' confirming' : ''}`;
+    delBtn.title = isConfirming ? 'Click again to delete' : t('deletePreset');
+    delBtn.setAttribute('aria-label', isConfirming ? `Confirm delete ${tpl.name}` : `Delete ${tpl.name}`);
+    if (isConfirming) {
+      delBtn.textContent = t('confirmDeletePreset');
+    } else {
+      delBtn.innerHTML = UI_ICONS.trash;
+    }
+    delBtn.onclick = (evt) => {
+      evt.stopPropagation();
+      if (presetConfirmDeleteId === tpl.id) {
+        deletePresetById(tpl.id);
+      } else {
+        presetConfirmDeleteId = tpl.id;
+        renderTemplateOptions();
+      }
+    };
+
+    row.appendChild(selectBtn);
+    row.appendChild(delBtn);
+    el.presetList.appendChild(row);
   });
-
-  if (templates.length > 0) {
-    const delOpt = document.createElement('option');
-    delOpt.value = '__delete__';
-    delOpt.textContent = t('deletePreset');
-    el.templateSelector.appendChild(delOpt);
-  }
-
-  const token = getAuthToken();
-  if (token) {
-    const syncOpt = document.createElement('option');
-    syncOpt.value = '__sync__';
-    syncOpt.textContent = t('syncPresetsCloud');
-    el.templateSelector.appendChild(syncOpt);
-  }
 }
 
 function getDeletedPresetIds() {
@@ -1418,32 +1687,42 @@ function renderNavigation() {
   const isSettings = nav.currentView !== 'broadcast';
   const isSubpage = isSettings && nav.currentView !== 'settings_menu';
 
-  // Toggle Top-level Views
+  // Toggle Top-level Views & Fixed Broadcast Footer
   if (el.viewBroadcast) el.viewBroadcast.style.display = isSettings ? 'none' : 'flex';
   if (el.viewSettings) el.viewSettings.style.display = isSettings ? 'flex' : 'none';
+  if (el.dockFooter) el.dockFooter.style.display = isSettings ? 'none' : 'block';
+  if (el.dockMain) el.dockMain.scrollTop = 0;
+  placeAlertBoxForCurrentView();
+  closePresetPopover();
 
-  // Toggle Header Account / Sign In button
-  if (el.btnHeaderAccount) {
-    el.btnHeaderAccount.style.display = isSettings ? 'none' : '';
+  // Toggle Brand header subpage styling (gold Founding title only on Broadcast screen)
+  if (el.brandHeader) {
+    el.brandHeader.classList.toggle('is-subpage', isSettings);
   }
 
-  // Toggle Header Action Button state (⚙ ↔ ✕ ↔ ←)
+  // Toggle Header Account / Sign In button (hidden inside settings or when Founding/Pro)
+  if (el.btnHeaderAccount) {
+    const isPaid = Boolean(currentAccountSession && (currentAccountSession.is_founding_member || currentAccountSession.isPro || currentAccountSession.subscription_status === 'lifetime_founding' || currentAccountSession.subscription_status === 'pro'));
+    el.btnHeaderAccount.style.display = (isSettings || isPaid) ? 'none' : '';
+  }
+
+  // Toggle Header Action Button state (Settings ↔ Close ↔ Back)
   if (el.toggleDiagBtn) {
     el.toggleDiagBtn.classList.toggle('active', isSettings);
     el.toggleDiagBtn.classList.toggle('is-back', isSubpage);
 
     if (!isSettings) {
-      el.toggleDiagBtn.textContent = '⚙';
+      el.toggleDiagBtn.innerHTML = UI_ICONS.settings;
       el.toggleDiagBtn.title = t('toggleSettingsTip');
       el.toggleDiagBtn.setAttribute('data-i18n-title', 'toggleSettingsTip');
       el.toggleDiagBtn.setAttribute('aria-label', t('toggleSettingsTip') || 'Settings');
     } else if (nav.currentView === 'settings_menu') {
-      el.toggleDiagBtn.textContent = '✕';
+      el.toggleDiagBtn.innerHTML = UI_ICONS.close;
       el.toggleDiagBtn.title = t('backToAppTip') || 'Close Settings';
       el.toggleDiagBtn.setAttribute('data-i18n-title', 'backToAppTip');
       el.toggleDiagBtn.setAttribute('aria-label', t('backToAppTip') || 'Close Settings');
     } else {
-      el.toggleDiagBtn.textContent = '←';
+      el.toggleDiagBtn.innerHTML = UI_ICONS.back;
       el.toggleDiagBtn.title = t('settingsBackSettings') || 'Back to Settings';
       el.toggleDiagBtn.setAttribute('data-i18n-title', 'settingsBackSettings');
       el.toggleDiagBtn.setAttribute('aria-label', t('settingsBackSettings') || 'Back to Settings');
@@ -1491,7 +1770,7 @@ function renderNavigation() {
   ];
 
   subpages.forEach(({ el: node, show }) => {
-    if (node) node.style.display = show ? 'block' : 'none';
+    if (node) node.style.display = show ? 'flex' : 'none';
   });
 
   // Refresh dynamic info in subpages
@@ -1552,29 +1831,29 @@ function updateSettingsMenuSubtitles() {
 
   if (currentAccountSession) {
     if (currentAccountSession.is_founding_member) {
-      if (el.settingsAccountPlanSub) el.settingsAccountPlanSub.textContent = 'Founding 100 Lifetime License';
+      if (el.settingsAccountPlanSub) el.settingsAccountPlanSub.textContent = t('lifetimePassText');
       if (el.settingsAccountBadge) {
-        el.settingsAccountBadge.textContent = '🔥 FOUNDING';
-        el.settingsAccountBadge.style.color = '#f59e0b';
+        el.settingsAccountBadge.textContent = t('foundingBadge');
+        el.settingsAccountBadge.style.color = 'var(--color-warn-ink)';
       }
     } else if (currentAccountSession.isPro) {
-      if (el.settingsAccountPlanSub) el.settingsAccountPlanSub.textContent = 'Simple Streamer Pro ($12/yr)';
+      if (el.settingsAccountPlanSub) el.settingsAccountPlanSub.textContent = t('activeProSubText');
       if (el.settingsAccountBadge) {
-        el.settingsAccountBadge.textContent = '⭐ PRO';
-        el.settingsAccountBadge.style.color = '#fbbf24';
+        el.settingsAccountBadge.textContent = t('proBadge');
+        el.settingsAccountBadge.style.color = 'var(--color-ready-ink)';
       }
     } else {
-      if (el.settingsAccountPlanSub) el.settingsAccountPlanSub.textContent = 'Free Plan';
+      if (el.settingsAccountPlanSub) el.settingsAccountPlanSub.textContent = t('freeCoreText');
       if (el.settingsAccountBadge) {
-        el.settingsAccountBadge.textContent = 'FREE';
-        el.settingsAccountBadge.style.color = '#94a3b8';
+        el.settingsAccountBadge.textContent = t('freeBadge');
+        el.settingsAccountBadge.style.color = 'var(--text-secondary)';
       }
     }
   } else {
-    if (el.settingsAccountPlanSub) el.settingsAccountPlanSub.textContent = 'Free Plan';
+    if (el.settingsAccountPlanSub) el.settingsAccountPlanSub.textContent = t('freeCoreText');
     if (el.settingsAccountBadge) {
-      el.settingsAccountBadge.textContent = 'FREE';
-      el.settingsAccountBadge.style.color = '#94a3b8';
+      el.settingsAccountBadge.textContent = t('freeBadge');
+      el.settingsAccountBadge.style.color = 'var(--text-secondary)';
     }
   }
 }
@@ -1977,10 +2256,8 @@ function renderDestinationsPills() {
   if (state.destinations.length === 0) {
     const emptyBtn = document.createElement('button');
     emptyBtn.type = 'button';
-    emptyBtn.className = 'dest-pill';
-    emptyBtn.style.borderStyle = 'dashed';
-    emptyBtn.style.color = '#38bdf8';
-    emptyBtn.innerHTML = t('connectFirstPlatform');
+    emptyBtn.className = 'dest-pill dest-pill-empty';
+    emptyBtn.textContent = t('connectFirstPlatform');
     emptyBtn.onclick = () => navigateTo('destinations');
     el.destinationsPills.appendChild(emptyBtn);
     return;
@@ -1998,7 +2275,8 @@ function renderDestinationsPills() {
       : `${dest.name}`;
 
     const icon = PLATFORM_ICONS[dest.platform] || '';
-    pill.innerHTML = `${icon} <span>${isRuntimePrimary ? '★ ' : ''}${dest.name}</span>`;
+    const dotHtml = dest.enabled ? '<span class="dest-pill-dot" aria-hidden="true"></span>' : '';
+    pill.innerHTML = `${icon}<span>${escapeHtml(dest.name)}</span>${dotHtml}`;
     pill.onclick = () => {
       if (state.isStreaming) {
         if (isRuntimePrimary && dest.enabled) {
@@ -2029,7 +2307,7 @@ function renderDestinationsList() {
 
   if (state.destinations.length === 0) {
     el.destinationsList.innerHTML = `
-      <div style="text-align: center; padding: 20px 10px; color: #94a3b8; font-size: 11px;">
+      <div class="destinations-empty">
         ${t('noDestinationsConfigured')}
       </div>
     `;
@@ -2052,34 +2330,29 @@ function renderDestinationsList() {
     // Never show "Sync Token" if a valid key or refresh token exists.
     const needsAuthSync = (dest.platform === 'twitch' || dest.platform === 'kick') && !hasStreamKey && !hasRefreshToken && !hasOAuth;
     const authSyncHtml = needsAuthSync
-      ? `<button type="button" class="btn-sync-token" id="sync_${dest.id}" style="font-size: 10px; padding: 2px 8px; background: #38bdf8; color: #0f172a; border: none; border-radius: 4px; font-weight: 700; cursor: pointer;" title="${t('syncTokenTip')}">${t('syncToken')}</button>`
+      ? `<button type="button" class="btn-sync-token" id="sync_${dest.id}" title="${t('syncTokenTip')}">${t('syncToken')}</button>`
       : '';
 
     const isPri = !!dest.isPrimary;
-    const primaryBadge = isPri
+    const primaryControlHtml = isPri
       ? `<div class="badge-primary-wrapper">
           <span class="badge-primary">${t('primaryBadge')}</span>
           <div class="badge-tooltip">
-            <strong style="color: #f59e0b; display: block; margin-bottom: 2px;">${t('anchorPlatformTitle')}</strong>
+            <strong style="color: var(--color-warn-ink); display: block; margin-bottom: 2px;">${t('anchorPlatformTitle')}</strong>
             ${t('anchorPlatformTip')}
           </div>
         </div>`
-      : '';
-
-    const makePrimaryHtml = !isPri
-      ? `<button type="button" class="btn-make-primary" id="pri_${dest.id}" style="font-size: 10px; padding: 2px 8px; background: #1e2434; color: #94a3b8; border: 1px solid #334155; border-radius: 4px; cursor: pointer; font-weight: 500;" title="${t('makePrimary')}">${t('makePrimary')}</button>`
-      : '';
+      : `<button type="button" class="btn-make-primary" id="pri_${dest.id}" title="${t('makePrimary')}">${t('makePrimary')}</button>`;
 
     card.innerHTML = `
-      <div class="destination-card-left" style="display: flex; align-items: center; gap: 6px;">
+      <div class="destination-card-left">
         ${icon}
-        <span class="destination-name">${dest.name}</span>
-        ${primaryBadge}
+        <span class="destination-name">${escapeHtml(dest.name)}</span>
       </div>
       <div class="destination-card-right">
-        ${makePrimaryHtml}
+        ${primaryControlHtml}
         ${authSyncHtml}
-        <button type="button" class="btn-icon-del" id="del_${dest.id}" title="${t('removeDestinationTip')}">✕</button>
+        <button type="button" class="btn-icon-del" id="del_${dest.id}" title="${t('removeDestinationTip')}" aria-label="${t('removeDestinationTip')}">${UI_ICONS.close}</button>
       </div>
     `;
 
@@ -2254,9 +2527,11 @@ function showDiscovery(title, contentHtml, onConfirm) {
   navigateTo('destinations');
   if (el.discoveryTitle) el.discoveryTitle.textContent = title;
   if (el.discoveryBody) el.discoveryBody.innerHTML = contentHtml;
-  if (el.discoveryCard) el.discoveryCard.style.display = 'block';
+  if (el.discoveryCard) {
+    el.discoveryCard.style.display = 'flex';
+    el.discoveryCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
   state.discoveryCallback = onConfirm;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function hideDiscovery() {
@@ -2267,13 +2542,10 @@ function hideDiscovery() {
 
 /**
  * Open external URL in user's default browser (cross-platform: Windows, macOS, Linux)
- * 1. Automatically copies link to clipboard as a universal fail-safe for OBS docks
- * 2. Asynchronously dispatches to local desktop bridge (127.0.0.1:45455 / localhost:45455)
- *    to trigger OS default browser launcher:
- *    - Windows: ProcessStartInfo (UseShellExecute = true) / Start-Process
- *    - macOS: /usr/bin/open
- *    - Linux: xdg-open
- * 3. Falls back to window.open only if bridge is unreachable
+ * 1. Copies link to clipboard as a fail-safe for OBS Browser docks
+ * 2. Sequentially dispatches ONCE to local desktop bridge (127.0.0.1 -> localhost)
+ *    so only a single browser tab is ever opened
+ * 3. Falls back to window.open only if local bridge is unreachable
  */
 async function openExternalUrl(url) {
   if (!url) return;
@@ -2285,7 +2557,7 @@ async function openExternalUrl(url) {
     }
   } catch (_) {}
 
-  // 2. Dispatch to Local Desktop Bridge across loopback addresses
+  // 2. Sequential single-shot dispatch to local desktop bridge (prevents duplicate tabs)
   const bridgeEndpoints = [
     `http://127.0.0.1:45455/open?url=${encodeURIComponent(url)}`,
     `http://localhost:45455/open?url=${encodeURIComponent(url)}`,
@@ -2293,29 +2565,20 @@ async function openExternalUrl(url) {
 
   let bridgeDispatched = false;
 
-  // A. Fire Image beacons (often allowed across mixed-content boundaries without blocking)
-  try {
-    const beacon = new Image();
-    beacon.src = `${bridgeEndpoints[0]}&_b=${Date.now()}`;
-  } catch (_) {}
-
-  // B. Dispatch fetch with no-cors to avoid CORS preflight rejection
-  try {
+  for (const ep of bridgeEndpoints) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 1200);
-
-    const promises = bridgeEndpoints.map((ep) =>
-      fetch(ep, { mode: 'no-cors', cache: 'no-store', signal: controller.signal })
-    );
-
-    const res = await Promise.any(promises).catch(() => null);
-    clearTimeout(timer);
-    if (res) {
+    try {
+      await fetch(ep, { mode: 'no-cors', cache: 'no-store', signal: controller.signal });
+      clearTimeout(timer);
       bridgeDispatched = true;
+      break;
+    } catch (_) {
+      clearTimeout(timer);
     }
-  } catch (_) {}
+  }
 
-  // 3. Fallback: If not confirmed dispatched by bridge, use window.open
+  // 3. Fallback: If bridge is unreachable, open directly once
   if (!bridgeDispatched) {
     try {
       window.open(url, '_blank', 'noopener,noreferrer');
@@ -2342,6 +2605,7 @@ function startYouTubePoll(sessionId) {
       const data = await res.json();
       if (data.ok && data.refreshToken) {
         clearInterval(poll);
+        clearAlert();
         fetch('http://127.0.0.1:45455/focus-obs', { mode: 'no-cors' }).catch(() => {});
         promptConfirmYouTube(data);
       } else if (data.error) {
@@ -2350,6 +2614,7 @@ function startYouTubePoll(sessionId) {
       }
     } catch (_) {}
   }, 1500);
+  return poll;
 }
 
 /**
@@ -2364,21 +2629,18 @@ function promptConfirmYouTube(data) {
   });
 
   const html = `
-    <div style="margin-bottom: 10px;">
-      <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">Discovered YouTube Channel:</div>
-      <div style="background: #0f172a; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; font-size: 13px; font-weight: 800; color: #38bdf8;">
-        ${channelTitle}
+    <div class="discovery-form">
+      <div class="discovery-field">
+        <label>YouTube Channel</label>
+        <div class="discovery-channel-box">${escapeHtml(channelTitle)}</div>
       </div>
+      ${streams.length > 0 ? `
+        <div class="discovery-field">
+          <label for="discYtStreamSelect">Stream Key Target</label>
+          <select id="discYtStreamSelect">${streamOptions}</select>
+        </div>
+      ` : ''}
     </div>
-    ${streams.length > 0 ? `
-      <div style="margin-bottom: 10px;">
-        <label style="font-size: 10px; color: #94a3b8; font-weight: 600;">Stream Key / Ingestion Target:</label>
-        <select id="discYtStreamSelect" style="width: 100%; margin-top: 4px; padding: 6px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 4px;">
-          ${streamOptions}
-        </select>
-      </div>
-    ` : ''}
-    <p style="font-size: 10px; color: #94a3b8; margin: 0;">Confirm below to add this channel to your Simple Streamer destinations.</p>
   `;
 
   showDiscovery('Confirm YouTube Channel', html, async () => {
@@ -2403,15 +2665,14 @@ function promptConfirmYouTube(data) {
       },
     };
 
-    // Replace if existing channel exists, otherwise add
+    // Replace only if the same channel/stream already exists; otherwise add as a new destination
     const existingIdx = state.destinations.findIndex(
       (d) => d.platform === 'youtube' && (
         d.id === dest.id ||
         d.accountName === channelTitle ||
         d.name === channelTitle ||
         d.name === `YouTube (${channelTitle})` ||
-        (d.credentials && selectedStreamId && d.credentials.streamId === selectedStreamId) ||
-        state.destinations.filter((x) => x.platform === 'youtube').length === 1
+        (d.credentials && selectedStreamId && d.credentials.streamId === selectedStreamId)
       )
     );
     if (existingIdx >= 0) {
@@ -2438,6 +2699,7 @@ function promptConfirmYouTube(data) {
 
     saveDestinations();
     hideDiscovery();
+    clearAlert();
     logDiag(`✓ Added YouTube Channel: ${channelTitle}`);
 
     // Trigger validation across ALL platforms
@@ -2464,6 +2726,7 @@ function startFacebookPoll(sessionId) {
       const data = await res.json();
       if (data.ok && data.pages && data.pages.length > 0) {
         clearInterval(poll);
+        clearAlert();
         fetch('http://127.0.0.1:45455/focus-obs', { mode: 'no-cors' }).catch(() => {});
         promptConfirmFacebook(data);
       } else if (data.ok && data.pages && data.pages.length === 0) {
@@ -2475,6 +2738,7 @@ function startFacebookPoll(sessionId) {
       }
     } catch (_) {}
   }, 1500);
+  return poll;
 }
 
 /**
@@ -2531,11 +2795,10 @@ function promptConfirmFacebook(data) {
       const existingIdx = state.destinations.findIndex(
         (d) => d.platform === 'facebook' && (
           d.id === dest.id ||
-          d.credentials?.pageId === pageId ||
+          (pageId && d.credentials?.pageId === pageId) ||
           d.name === pageName ||
           d.name === `Facebook (${pageName})` ||
-          d.accountName === pageName ||
-          state.destinations.filter((x) => x.platform === 'facebook').length === 1
+          d.accountName === pageName
         )
       );
       if (existingIdx >= 0) {
@@ -2558,6 +2821,7 @@ function promptConfirmFacebook(data) {
 
     saveDestinations();
     hideDiscovery();
+    clearAlert();
     logDiag(`✓ Added ${checkboxes.length} Facebook Page(s).`);
 
     // Trigger validation across ALL platforms
@@ -2568,14 +2832,14 @@ function promptConfirmFacebook(data) {
 /**
  * Setup Twitch Discovery Poll
  */
-function startTwitchPoll(sessionId) {
+function startTwitchPoll(sessionId, authUrl = '') {
   let attempts = 0;
   const maxAttempts = 120; // 3 minutes
   const poll = setInterval(async () => {
     attempts++;
     if (attempts > maxAttempts) {
       clearInterval(poll);
-      showAlert('CONNECTION TIMEOUT', 'Twitch authorization timed out. Please try again.');
+      showAlert('Connection timed out', 'Twitch sign-in timed out. Please try again.', [], 'warning');
       return;
     }
 
@@ -2589,29 +2853,41 @@ function startTwitchPoll(sessionId) {
         promptConfirmTwitch(data);
       } else if (data.error) {
         clearInterval(poll);
-        showAlert('TWITCH ERROR', data.error);
+        showAlert('Twitch error', data.error, [], 'error');
       }
     } catch (_) {}
   }, 1500);
 
-  showAlert('CONNECTING TWITCH', 'Opened Twitch in your browser. Log in and authorize Simple Streamer to link your stream key and enable title sync (Free).', [
-    { label: 'ENTER KEY MANUALLY', onClick: () => { clearInterval(poll); promptAddTwitch(); } },
-    { label: 'CANCEL', onClick: () => { clearInterval(poll); clearAlert(); } },
-  ]);
+  const actions = [];
+  if (authUrl) {
+    actions.push({
+      label: 'Copy Link',
+      onClick: () => {
+        navigator.clipboard.writeText(authUrl).catch(() => {});
+        showAlert('Link copied', 'Paste the link into your browser to continue.', [], 'success');
+        setTimeout(() => {
+          if (el.discoveryCard && el.discoveryCard.style.display !== 'none') return;
+          showAlert('Connecting Twitch', 'Waiting for Twitch sign-in in your browser...', actions, 'info');
+        }, 1500);
+      },
+    });
+  }
+  actions.push({ label: 'Use Stream Key', onClick: () => { clearInterval(poll); promptAddTwitch(); } });
+  actions.push({ label: 'Cancel', onClick: () => { clearInterval(poll); clearAlert(); } });
+
+  showAlert('Connecting Twitch', 'Finish signing in with Twitch in your browser to link your channel.', actions, 'info');
+  return poll;
 }
 
 function promptConfirmTwitch(data) {
   const { channelName, broadcasterId, streamKey, userToken, serverUrl, refreshToken } = data;
   const html = `
-    <div style="margin-bottom: 10px;">
-      <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">Twitch Channel Authorized:</div>
-      <div style="background: #0f172a; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; font-size: 13px; font-weight: 800; color: #9146ff;">
-        ${channelName}
+    <div class="discovery-form">
+      <div class="discovery-field">
+        <label>Twitch Channel</label>
+        <div class="discovery-channel-box">${escapeHtml(channelName)}</div>
       </div>
-      <p style="font-size: 10px; color: #94a3b8; margin: 8px 0 0 0;">
-        ✓ Stream key linked automatically.<br>
-        ✓ Automatic title updates enabled (auto-refreshing token).
-      </p>
+      <p class="discovery-note">Stream key and title updates linked automatically.</p>
     </div>
   `;
 
@@ -2637,13 +2913,11 @@ function promptConfirmTwitch(data) {
 
     const existingIdx = state.destinations.findIndex(
       (d) => d.platform === 'twitch' && (
-        d.credentials?.broadcasterId === broadcasterId ||
-        d.id === 'twitch_' + broadcasterId ||
+        (broadcasterId && (d.credentials?.broadcasterId === broadcasterId || d.id === 'twitch_' + broadcasterId)) ||
         d.accountName === channelName ||
         d.credentials?.channelName === channelName ||
         d.name === channelName ||
-        d.name === `Twitch (${channelName})` ||
-        state.destinations.filter((x) => x.platform === 'twitch').length === 1
+        d.name === `Twitch (${channelName})`
       )
     );
 
@@ -2679,14 +2953,14 @@ function promptConfirmTwitch(data) {
 /**
  * Setup Kick Discovery Poll
  */
-function startKickPoll(sessionId) {
+function startKickPoll(sessionId, authUrl = '') {
   let attempts = 0;
   const maxAttempts = 120; // 3 minutes
   const poll = setInterval(async () => {
     attempts++;
     if (attempts > maxAttempts) {
       clearInterval(poll);
-      showAlert('CONNECTION TIMEOUT', 'Kick authorization timed out. Please try again.');
+      showAlert('Connection timed out', 'Kick sign-in timed out. Please try again.', [], 'warning');
       return;
     }
 
@@ -2700,15 +2974,30 @@ function startKickPoll(sessionId) {
         promptConfirmKick(data);
       } else if (data.error) {
         clearInterval(poll);
-        showAlert('KICK ERROR', data.error);
+        showAlert('Kick error', data.error, [], 'error');
       }
     } catch (_) {}
   }, 1500);
 
-  showAlert('CONNECTING KICK', 'Opened Kick in your browser. Log in and authorize Simple Streamer to link your stream key and enable title sync (Free).', [
-    { label: 'ENTER KEY MANUALLY', onClick: () => { clearInterval(poll); promptAddKick(); } },
-    { label: 'CANCEL', onClick: () => { clearInterval(poll); clearAlert(); } },
-  ]);
+  const actions = [];
+  if (authUrl) {
+    actions.push({
+      label: 'Copy Link',
+      onClick: () => {
+        navigator.clipboard.writeText(authUrl).catch(() => {});
+        showAlert('Link copied', 'Paste the link into your browser to continue.', [], 'success');
+        setTimeout(() => {
+          if (el.discoveryCard && el.discoveryCard.style.display !== 'none') return;
+          showAlert('Connecting Kick', 'Waiting for Kick sign-in in your browser...', actions, 'info');
+        }, 1500);
+      },
+    });
+  }
+  actions.push({ label: 'Use Stream Key', onClick: () => { clearInterval(poll); promptAddKick(); } });
+  actions.push({ label: 'Cancel', onClick: () => { clearInterval(poll); clearAlert(); } });
+
+  showAlert('Connecting Kick', 'Finish signing in with Kick in your browser to link your channel.', actions, 'info');
+  return poll;
 }
 
 function promptConfirmKick(data) {
@@ -2716,24 +3005,20 @@ function promptConfirmKick(data) {
   const hasAutoKey = Boolean(fetchedStreamKey);
 
   const html = `
-    <div style="margin-bottom: 10px;">
-      <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">Kick Account Authorized:</div>
-      <div style="background: #0f172a; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; font-size: 13px; font-weight: 800; color: #53fc18;">
-        ${channelName}
+    <div class="discovery-form">
+      <div class="discovery-field">
+        <label>Kick Channel</label>
+        <div class="discovery-channel-box">${escapeHtml(channelName)}</div>
       </div>
       ${hasAutoKey ? `
-        <p style="font-size: 10px; color: #94a3b8; margin: 8px 0 0 0;">
-          ✓ Stream key linked automatically via streamkey:read.<br>
-          ✓ Automatic title updates enabled (auto-refreshing token).
-        </p>
+        <p class="discovery-note">Stream key and title updates linked automatically.</p>
       ` : `
-        <div style="margin-top: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <label style="font-size: 10px; color: #94a3b8; font-weight: 600;">Stream Key (from Dashboard):</label>
-            <button type="button" id="btnOpenKickDash" style="background: none; border: none; color: #38bdf8; font-size: 10px; cursor: pointer; text-decoration: underline; padding: 0;">Open Kick Settings ↗</button>
+        <div class="discovery-field">
+          <div class="discovery-field-header">
+            <label for="discKickKey">Stream Key</label>
+            <button type="button" id="btnOpenKickDash" class="discovery-link-btn">Open Kick Settings ↗</button>
           </div>
-          <input type="password" id="discKickKey" placeholder="sk_..." style="width: 100%; margin-top: 4px; padding: 6px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 4px;" />
-          <p style="font-size: 9.5px; color: #94a3b8; margin: 4px 0 0 0;">Paste your stream key once from Kick Creator Dashboard.</p>
+          <input type="password" id="discKickKey" class="mono-input" placeholder="sk_..." />
         </div>
       `}
     </div>
@@ -2767,11 +3052,10 @@ function promptConfirmKick(data) {
 
     const existingIdx = state.destinations.findIndex(
       (d) => d.platform === 'kick' && (
-        d.credentials?.channelSlug === channelName ||
+        (channelName && d.credentials?.channelSlug === channelName) ||
         d.accountName === channelName ||
         d.name === channelName ||
-        d.name === `Kick (${channelName})` ||
-        state.destinations.filter((x) => x.platform === 'kick').length === 1
+        d.name === `Kick (${channelName})`
       )
     );
 
@@ -2826,35 +3110,24 @@ async function startYouTubeOAuthFlow() {
   const authUrl = state.ytAuthUrl;
   await openExternalUrl(authUrl);
   logDiag('Waiting for YouTube authorization in browser...');
-  startYouTubePoll(state.ytSessionId);
-  showAlert(
-    'CONNECTING YOUTUBE',
-    'Opening Google sign-in in your default browser... Select your YouTube channel to link 1-click live broadcasts.<br><span style="color:#94a3b8;font-size:11px;display:block;margin-top:4px;">If your system opened inside OBS or a popup was blocked, click [📋 COPY LINK] and paste into your browser.</span>',
-    [
-      {
-        label: '📋 COPY LINK',
-        onClick: () => {
-          navigator.clipboard.writeText(authUrl);
-          showAlert('COPIED!', 'Google authorization link copied to clipboard. Paste into Chrome, Firefox, or Safari.', [], 'success');
-          setTimeout(() => {
-            showAlert(
-              'CONNECTING YOUTUBE',
-              'Waiting for Google authorization in browser...',
-              [
-                { label: '📋 COPY LINK', onClick: () => navigator.clipboard.writeText(authUrl) },
-                { label: 'USE STREAM KEY INSTEAD', onClick: () => promptManualYouTubeKey(true) },
-                { label: 'CANCEL', onClick: () => clearAlert() },
-              ],
-              'info'
-            );
-          }, 1500);
-        }
+  const ytPoll = startYouTubePoll(state.ytSessionId);
+  const stopYtPoll = () => { if (ytPoll) clearInterval(ytPoll); };
+  const actions = [
+    {
+      label: 'Copy Link',
+      onClick: () => {
+        navigator.clipboard.writeText(authUrl).catch(() => {});
+        showAlert('Link copied', 'Paste the link into your browser to continue.', [], 'success');
+        setTimeout(() => {
+          if (el.discoveryCard && el.discoveryCard.style.display !== 'none') return;
+          showAlert('Connecting YouTube', 'Waiting for YouTube sign-in in your browser...', actions, 'info');
+        }, 1500);
       },
-      { label: 'USE STREAM KEY INSTEAD', onClick: () => promptManualYouTubeKey(true) },
-      { label: 'CANCEL', onClick: () => clearAlert() },
-    ],
-    'info'
-  );
+    },
+    { label: 'Use Stream Key', onClick: () => { stopYtPoll(); promptManualYouTubeKey(true); } },
+    { label: 'Cancel', onClick: () => { stopYtPoll(); clearAlert(); } },
+  ];
+  showAlert('Connecting YouTube', 'Finish signing in with Google in your browser to link your channel.', actions, 'info');
 }
 
 function promptManualYouTubeKey(isProUser = false) {
@@ -2863,35 +3136,33 @@ function promptManualYouTubeKey(isProUser = false) {
 
   const headerNotice = isPro
     ? `
-      <div style="background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.35); padding: 9px 12px; border-radius: 6px; font-size: 11px; color: #bfdbfe; line-height: 1.45;">
-        ℹ️ <strong>Manual Stream Key Mode:</strong><br>
-        Using a manual stream key bypasses automated 1-click broadcast creation.<br>
-        <button type="button" id="btnSwitchToYtOAuth" style="margin-top: 6px; background: #1e3a8a; border: 1px solid #3b82f6; color: #93c5fd; font-weight: 700; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; width: 100%;">⚡ Connect via Google 1-Click OAuth</button>
+      <div class="discovery-switch-row">
+        <span>Using manual stream key</span>
+        <button type="button" id="btnSwitchToYtOAuth" class="discovery-link-btn">Sign in with Google ↗</button>
       </div>
     `
     : `
-      <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); padding: 9px 12px; border-radius: 6px; font-size: 11px; color: #fde68a; line-height: 1.45;">
-        ⚡ <strong>Want 1-click broadcasts?</strong><br>
-        Start your live stream directly from OBS with your title, description, and thumbnail synced across platforms. <button type="button" id="btnYtUpgradePro" style="background: none; border: none; color: #fbbf24; font-weight: 800; cursor: pointer; text-decoration: underline; padding: 0;">Upgrade to Pro ↗</button><br>
-        <span style="display: block; margin-top: 4px; color: #94a3b8;">Or enter your <strong>YouTube Stream Key</strong> below to stream for free:</span>
+      <div class="discovery-switch-row">
+        <span>Sign in with Google on Pro</span>
+        <button type="button" id="btnYtUpgradePro" class="discovery-link-btn">Upgrade ↗</button>
       </div>
     `;
 
   const html = `
-    <div style="display: flex; flex-direction: column; gap: 10px;">
+    <div class="discovery-form">
       ${headerNotice}
 
-      <div>
-        <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; display: block; margin-bottom: 4px;">Channel / Destination Name</label>
-        <input type="text" id="ytChannelName" placeholder="My YouTube Channel" value="YouTube Live" style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12px;" />
+      <div class="discovery-field">
+        <label for="ytChannelName">Channel Name</label>
+        <input type="text" id="ytChannelName" placeholder="My YouTube Channel" value="YouTube Live" />
       </div>
 
-      <div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-          <label style="font-size: 11px; font-weight: 700; color: #cbd5e1;">YouTube Stream Key</label>
-          <button type="button" id="btnOpenYtStudio" style="background: none; border: none; color: #38bdf8; font-size: 10px; cursor: pointer; text-decoration: underline; padding: 0;">Open YouTube Studio ↗</button>
+      <div class="discovery-field">
+        <div class="discovery-field-header">
+          <label for="ytStreamKey">YouTube Stream Key</label>
+          <button type="button" id="btnOpenYtStudio" class="discovery-link-btn">YouTube Studio ↗</button>
         </div>
-        <input type="password" id="ytStreamKey" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx" style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12px; font-family: monospace;" />
+        <input type="password" id="ytStreamKey" class="mono-input" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx" />
       </div>
     </div>
   `;
@@ -2968,35 +3239,24 @@ async function startFacebookOAuthFlow() {
   const authUrl = state.fbAuthUrl;
   await openExternalUrl(authUrl);
   logDiag('Waiting for Facebook authorization in browser...');
-  startFacebookPoll(state.fbSessionId);
-  showAlert(
-    'CONNECTING FACEBOOK',
-    'Opening Facebook sign-in in your default browser... Select your Facebook Page to link 1-click live broadcasts.<br><span style="color:#94a3b8;font-size:11px;display:block;margin-top:4px;">If your system opened inside OBS or a popup was blocked, click [📋 COPY LINK] and paste into your browser.</span>',
-    [
-      {
-        label: '📋 COPY LINK',
-        onClick: () => {
-          navigator.clipboard.writeText(authUrl);
-          showAlert('COPIED!', 'Facebook authorization link copied to clipboard. Paste into Chrome, Firefox, or Safari.', [], 'success');
-          setTimeout(() => {
-            showAlert(
-              'CONNECTING FACEBOOK',
-              'Waiting for Facebook authorization in browser...',
-              [
-                { label: '📋 COPY LINK', onClick: () => navigator.clipboard.writeText(authUrl) },
-                { label: 'USE STREAM KEY INSTEAD', onClick: () => promptManualFacebookKey(true) },
-                { label: 'CANCEL', onClick: () => clearAlert() },
-              ],
-              'info'
-            );
-          }, 1500);
-        }
+  const fbPoll = startFacebookPoll(state.fbSessionId);
+  const stopFbPoll = () => { if (fbPoll) clearInterval(fbPoll); };
+  const actions = [
+    {
+      label: 'Copy Link',
+      onClick: () => {
+        navigator.clipboard.writeText(authUrl).catch(() => {});
+        showAlert('Link copied', 'Paste the link into your browser to continue.', [], 'success');
+        setTimeout(() => {
+          if (el.discoveryCard && el.discoveryCard.style.display !== 'none') return;
+          showAlert('Connecting Facebook', 'Waiting for Facebook sign-in in your browser...', actions, 'info');
+        }, 1500);
       },
-      { label: 'USE STREAM KEY INSTEAD', onClick: () => promptManualFacebookKey(true) },
-      { label: 'CANCEL', onClick: () => clearAlert() },
-    ],
-    'info'
-  );
+    },
+    { label: 'Use Stream Key', onClick: () => { stopFbPoll(); promptManualFacebookKey(true); } },
+    { label: 'Cancel', onClick: () => { stopFbPoll(); clearAlert(); } },
+  ];
+  showAlert('Connecting Facebook', 'Finish signing in with Facebook in your browser to link your Page.', actions, 'info');
 }
 
 function promptManualFacebookKey(isProUser = false) {
@@ -3005,35 +3265,33 @@ function promptManualFacebookKey(isProUser = false) {
 
   const headerNotice = isPro
     ? `
-      <div style="background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.35); padding: 9px 12px; border-radius: 6px; font-size: 11px; color: #bfdbfe; line-height: 1.45;">
-        ℹ️ <strong>Manual Stream Key Mode:</strong><br>
-        Using a manual stream key for Facebook Live.<br>
-        <button type="button" id="btnSwitchToFbOAuth" style="margin-top: 6px; background: #1e3a8a; border: 1px solid #3b82f6; color: #93c5fd; font-weight: 700; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; width: 100%;">⚡ Connect via Facebook 1-Click OAuth</button>
+      <div class="discovery-switch-row">
+        <span>Using manual stream key</span>
+        <button type="button" id="btnSwitchToFbOAuth" class="discovery-link-btn">Sign in with Facebook ↗</button>
       </div>
     `
     : `
-      <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); padding: 9px 12px; border-radius: 6px; font-size: 11px; color: #fde68a; line-height: 1.45;">
-        ⚡ <strong>Want 1-click broadcasts?</strong><br>
-        Start your live stream directly from OBS with your title, description, and thumbnail synced across platforms. <button type="button" id="btnFbUpgradePro" style="background: none; border: none; color: #fbbf24; font-weight: 800; cursor: pointer; text-decoration: underline; padding: 0;">Upgrade to Pro ↗</button><br>
-        <span style="display: block; margin-top: 4px; color: #94a3b8;">Or enter your <strong>Facebook Stream Key</strong> below to stream for free:</span>
+      <div class="discovery-switch-row">
+        <span>Sign in with Facebook on Pro</span>
+        <button type="button" id="btnFbUpgradePro" class="discovery-link-btn">Upgrade ↗</button>
       </div>
     `;
 
   const html = `
-    <div style="display: flex; flex-direction: column; gap: 10px;">
+    <div class="discovery-form">
       ${headerNotice}
 
-      <div>
-        <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; display: block; margin-bottom: 4px;">Page / Destination Name</label>
-        <input type="text" id="fbPageName" placeholder="My Facebook Page" value="Facebook Live" style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12px;" />
+      <div class="discovery-field">
+        <label for="fbPageName">Page Name</label>
+        <input type="text" id="fbPageName" placeholder="My Facebook Page" value="Facebook Live" />
       </div>
 
-      <div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-          <label style="font-size: 11px; font-weight: 700; color: #cbd5e1;">Facebook Stream Key (or Persistent Key)</label>
-          <button type="button" id="btnOpenFbProducer" style="background: none; border: none; color: #38bdf8; font-size: 10px; cursor: pointer; text-decoration: underline; padding: 0;">Open Live Producer ↗</button>
+      <div class="discovery-field">
+        <div class="discovery-field-header">
+          <label for="fbStreamKey">Facebook Stream Key</label>
+          <button type="button" id="btnOpenFbProducer" class="discovery-link-btn">Live Producer ↗</button>
         </div>
-        <input type="password" id="fbStreamKey" placeholder="FB-..." style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12px; font-family: monospace;" />
+        <input type="password" id="fbStreamKey" class="mono-input" placeholder="FB-..." />
       </div>
     </div>
   `;
@@ -3098,30 +3356,23 @@ function promptManualFacebookKey(isProUser = false) {
  */
 function promptAddKick() {
   const html = `
-    <div style="display: flex; flex-direction: column; gap: 10px;">
-      <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 9px 12px; border-radius: 6px; font-size: 11px; color: #a7f3d0; line-height: 1.45;">
-        ⚡ <strong>Free 1-Click Sign-In with Title Sync:</strong><br>
-        Sign in with your Kick account to automatically sync your stream title from OBS.<br>
-        <button type="button" id="btnKickOAuthConnect" style="margin-top: 6px; background: #059669; border: none; color: #fff; font-weight: 700; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; width: 100%;">⚡ Sign In with Kick ↗</button>
+    <div class="discovery-form">
+      <div class="discovery-switch-row">
+        <span>Using manual stream key</span>
+        <button type="button" id="btnKickOAuthConnect" class="discovery-link-btn">Sign in with Kick ↗</button>
       </div>
 
-      <div style="font-size: 10px; color: #94a3b8; text-align: center; margin: 2px 0;">── or enter Stream Key manually ──</div>
-
-      <div>
-        <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; display: block; margin-bottom: 4px;">Kick Channel Name (Username)</label>
-        <input type="text" id="kickChannelName" placeholder="e.g. MyKickChannel" style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12px;" />
+      <div class="discovery-field">
+        <label for="kickChannelName">Kick Channel Name</label>
+        <input type="text" id="kickChannelName" placeholder="e.g. MyKickChannel" />
       </div>
 
-      <div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-          <label style="font-size: 11px; font-weight: 700; color: #cbd5e1;">Kick Stream Key</label>
-          <button type="button" id="btnOpenKickDash" style="background: none; border: none; color: #38bdf8; font-size: 10px; cursor: pointer; text-decoration: underline; padding: 0;">Open Kick Dashboard ↗</button>
+      <div class="discovery-field">
+        <div class="discovery-field-header">
+          <label for="kickStreamKey">Kick Stream Key</label>
+          <button type="button" id="btnOpenKickDash" class="discovery-link-btn">Kick Dashboard ↗</button>
         </div>
-        <input type="password" id="kickStreamKey" placeholder="sk_us-west-..." style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12px; font-family: monospace;" />
-      </div>
-
-      <div style="font-size: 10px; color: #94a3b8; line-height: 1.4;">
-        Find your stream key in Kick.com → Creator Dashboard → Settings → Stream.
+        <input type="password" id="kickStreamKey" class="mono-input" placeholder="sk_us-west-..." />
       </div>
     </div>
   `;
@@ -3171,9 +3422,10 @@ function promptAddKick() {
     btnOAuth.onclick = async () => {
       hideDiscovery();
       const sessionId = generateSecureSessionId('session_kc');
-      await openExternalUrl(`${state.config.backendUrl}/auth/kick/start?session=${sessionId}`);
+      const kickUrl = `${state.config.backendUrl}/auth/kick/start?session=${sessionId}`;
+      await openExternalUrl(kickUrl);
       logDiag('Waiting for Kick authorization in browser...');
-      startKickPoll(sessionId);
+      startKickPoll(sessionId, kickUrl);
     };
   }
 
@@ -3188,30 +3440,23 @@ function promptAddKick() {
  */
 function promptAddTwitch() {
   const html = `
-    <div style="display: flex; flex-direction: column; gap: 10px;">
-      <div style="background: rgba(147, 51, 234, 0.1); border: 1px solid rgba(147, 51, 234, 0.3); padding: 9px 12px; border-radius: 6px; font-size: 11px; color: #d8b4fe; line-height: 1.45;">
-        ⚡ <strong>Free 1-Click Sign-In with Title Sync:</strong><br>
-        Sign in with your Twitch account to automatically link your stream key and sync your stream title from OBS.<br>
-        <button type="button" id="btnTwitchOAuthConnect" style="margin-top: 6px; background: #7c3aed; border: none; color: #fff; font-weight: 700; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; width: 100%;">⚡ Sign In with Twitch ↗</button>
+    <div class="discovery-form">
+      <div class="discovery-switch-row">
+        <span>Using manual stream key</span>
+        <button type="button" id="btnTwitchOAuthConnect" class="discovery-link-btn">Sign in with Twitch ↗</button>
       </div>
 
-      <div style="font-size: 10px; color: #94a3b8; text-align: center; margin: 2px 0;">── or enter Stream Key manually ──</div>
-
-      <div>
-        <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; display: block; margin-bottom: 4px;">Twitch Channel Name</label>
-        <input type="text" id="twitchChannelName" placeholder="e.g. MyTwitchChannel" style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12px;" />
+      <div class="discovery-field">
+        <label for="twitchChannelName">Twitch Channel Name</label>
+        <input type="text" id="twitchChannelName" placeholder="e.g. MyTwitchChannel" />
       </div>
 
-      <div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-          <label style="font-size: 11px; font-weight: 700; color: #cbd5e1;">Twitch Primary Stream Key</label>
-          <button type="button" id="btnOpenTwitchDash" style="background: none; border: none; color: #38bdf8; font-size: 10px; cursor: pointer; text-decoration: underline; padding: 0;">Open Twitch Settings ↗</button>
+      <div class="discovery-field">
+        <div class="discovery-field-header">
+          <label for="twitchStreamKey">Twitch Stream Key</label>
+          <button type="button" id="btnOpenTwitchDash" class="discovery-link-btn">Twitch Settings ↗</button>
         </div>
-        <input type="password" id="twitchStreamKey" placeholder="live_..." style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12px; font-family: monospace;" />
-      </div>
-
-      <div style="font-size: 10px; color: #94a3b8; line-height: 1.4;">
-        Find your stream key in Twitch Creator Dashboard → Settings → Stream.
+        <input type="password" id="twitchStreamKey" class="mono-input" placeholder="live_..." />
       </div>
     </div>
   `;
@@ -3260,9 +3505,10 @@ function promptAddTwitch() {
     btnOAuth.onclick = async () => {
       hideDiscovery();
       const sessionId = generateSecureSessionId('session_tw');
-      await openExternalUrl(`${state.config.backendUrl}/auth/twitch/start?session=${sessionId}`);
+      const twitchUrl = `${state.config.backendUrl}/auth/twitch/start?session=${sessionId}`;
+      await openExternalUrl(twitchUrl);
       logDiag('Waiting for Twitch authorization in browser...');
-      startTwitchPoll(sessionId);
+      startTwitchPoll(sessionId, twitchUrl);
     };
   }
 
@@ -3277,21 +3523,18 @@ function promptAddTwitch() {
  */
 function promptAddCustomRtmp() {
   const html = `
-    <div style="display: flex; flex-direction: column; gap: 10px;">
-      <div>
-        <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; display: block; margin-bottom: 4px;">${t('platformNameLabel')}</label>
-        <input type="text" id="customRtmpName" placeholder="${t('platformNamePlaceholder')}" style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #f8fafc; border-radius: 6px; padding: 7px 10px; font-size: 12px;" value="Custom RTMP" />
+    <div class="discovery-form">
+      <div class="discovery-field">
+        <label for="customRtmpName">${t('platformNameLabel')}</label>
+        <input type="text" id="customRtmpName" placeholder="${t('platformNamePlaceholder')}" value="Custom RTMP" />
       </div>
-      <div>
-        <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; display: block; margin-bottom: 4px;">${t('serverUrlLabel')}</label>
-        <input type="text" id="customRtmpServer" placeholder="${t('serverUrlPlaceholder')}" style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #f8fafc; border-radius: 6px; padding: 7px 10px; font-size: 12px; font-family: monospace;" />
+      <div class="discovery-field">
+        <label for="customRtmpServer">${t('serverUrlLabel')}</label>
+        <input type="text" id="customRtmpServer" class="mono-input" placeholder="${t('serverUrlPlaceholder')}" />
       </div>
-      <div>
-        <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; display: block; margin-bottom: 4px;">${t('streamKeyLabel')}</label>
-        <input type="password" id="customRtmpKey" placeholder="${t('streamKeyPlaceholder')}" style="width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: #f8fafc; border-radius: 6px; padding: 7px 10px; font-size: 12px; font-family: monospace;" />
-      </div>
-      <div style="font-size: 10px; color: #94a3b8; line-height: 1.4;">
-        ${t('customRtmpTip')}
+      <div class="discovery-field">
+        <label for="customRtmpKey">${t('streamKeyLabel')}</label>
+        <input type="password" id="customRtmpKey" class="mono-input" placeholder="${t('streamKeyPlaceholder')}" />
       </div>
     </div>
   `;
@@ -3394,7 +3637,7 @@ function handleRevertLiveMetadata() {
   }
   if (el.lessonDescription) {
     el.lessonDescription.value = state.activeBroadcast.description || '';
-    updateTextDirection(el.lessonDescription);
+    updateDescCounter();
   }
   checkLiveMetadataDirty();
   logDiag('↩ Reverted unsaved live title & description changes.');
@@ -4075,16 +4318,19 @@ function setLiveUI(isLive) {
 
     setStatus('LIVE', 'live');
     if (el.liveContainer) el.liveContainer.style.display = 'block';
-    if (el.inputGroup) el.inputGroup.style.display = 'block';
+    if (el.inputGroup) el.inputGroup.style.display = 'flex';
     if (el.templateSelector) el.templateSelector.style.display = 'none';
     const thumbGroup = document.querySelector('.thumbnail-control-group');
     if (thumbGroup) thumbGroup.style.display = 'none';
+    const destToolbar = document.querySelector('.destinations-toolbar');
+    if (destToolbar) destToolbar.style.display = 'none';
     if (el.settingsLiveBar) el.settingsLiveBar.style.display = nav.currentView !== 'broadcast' ? 'flex' : 'none';
     if (el.destLockedNotice) el.destLockedNotice.style.display = 'block';
 
     el.actionBtn.disabled = false;
     el.actionBtn.className = 'btn-primary stop';
-    el.actionBtnText.textContent = '⏹ STOP STREAM';
+    setActionBtnIcon('stop');
+    el.actionBtnText.textContent = t('endBroadcast');
 
     // Populate Real-Time Platform Status Grid
     renderPlatformLiveGrid();
@@ -4098,13 +4344,17 @@ function setLiveUI(isLive) {
       }
     }, 8000);
   } else {
+    resetEndStreamConfirm();
+    resetPendingStopPlatform();
     stopTimer();
     setStatus('● CONNECTED', 'connected');
     if (el.liveContainer) el.liveContainer.style.display = 'none';
-    if (el.inputGroup) el.inputGroup.style.display = 'block';
+    if (el.inputGroup) el.inputGroup.style.display = 'flex';
     if (el.templateSelector) el.templateSelector.style.display = '';
     const thumbGroup = document.querySelector('.thumbnail-control-group');
     if (thumbGroup) thumbGroup.style.display = '';
+    const destToolbar = document.querySelector('.destinations-toolbar');
+    if (destToolbar) destToolbar.style.display = '';
     if (el.liveMetadataUpdateBar) el.liveMetadataUpdateBar.style.display = 'none';
     if (el.settingsLiveBar) el.settingsLiveBar.style.display = 'none';
     if (el.destLockedNotice) el.destLockedNotice.style.display = 'none';
@@ -4137,39 +4387,41 @@ function renderPlatformLiveGrid() {
     const icon = PLATFORM_ICONS[dest.platform] || '';
 
     let badgeClass = 'status-connecting';
-    let badgeText = 'STARTING...';
+    let badgeText = t('statusStartingBadge');
     if (isEnded) {
       badgeClass = 'status-offline';
-      badgeText = 'ENDED';
+      badgeText = t('statusEndedBadge');
     } else if (isFailed) {
       badgeClass = 'status-error';
-      badgeText = 'FAILED';
+      badgeText = t('statusFailedBadge');
     } else if (dest.isLive) {
       badgeClass = 'status-live';
-      badgeText = 'LIVE';
+      badgeText = t('statusLiveBadge');
     }
+
+    const isConfirmingStop = pendingStopPlatformId === dest.id;
 
     card.innerHTML = `
       <div class="platform-live-title">
         ${icon}
-        <span class="platform-live-name" title="${dest.name || dest.platform.toUpperCase()}">${dest.name || dest.platform.toUpperCase()}</span>
+        <span class="platform-live-name" title="${escapeHtml(dest.name || dest.platform.toUpperCase())}">${escapeHtml(dest.name || dest.platform.toUpperCase())}</span>
       </div>
       <div class="platform-live-actions">
         ${isEnded ? `
           <button type="button" class="btn-start-platform" id="btnStart_${dest.id}" onclick="startPlatformMidStream('${dest.id}')" title="Start streaming to this platform">
-            ▶ Go Live
+            ${t('btnGoLivePlatform')}
           </button>
         ` : `
-          <button type="button" class="btn-retry-platform" id="btnRetry_${dest.id}" style="${isFailed ? 'display: inline-block;' : 'display: none;'}" onclick="retryDestination('${dest.id}')" title="Retry this platform">
-            ↻ Retry
+          <button type="button" class="btn-retry-platform" id="btnRetry_${dest.id}" style="${isFailed ? 'display: inline-flex;' : 'display: none;'}" onclick="retryDestination('${dest.id}')" title="Retry this platform">
+            ${t('btnRetryPlatform')}
           </button>
           ${!isPrimary ? `
-            <button type="button" class="btn-stop-platform" id="btnStop_${dest.id}" onclick="stopPlatformMidStream('${dest.id}')" title="End stream on this platform only">
-              ⏹ Stop
+            <button type="button" class="btn-stop-platform${isConfirmingStop ? ' confirming' : ''}" id="btnStop_${dest.id}" onclick="stopPlatformMidStream('${dest.id}')" title="End stream on this platform only">
+              ${isConfirmingStop ? t('btnConfirmStopPlatform') : t('btnStopPlatform')}
             </button>
           ` : ''}
         `}
-        <span id="liveBadge_${dest.id}" class="platform-live-badge ${badgeClass}" title="${dest.errorMessage || ''}">
+        <span id="liveBadge_${dest.id}" class="platform-live-badge ${badgeClass}" title="${escapeHtml(dest.errorMessage || '')}">
           <span class="live-dot">●</span>
           <span class="live-text">${badgeText}</span>
         </span>
@@ -4191,15 +4443,15 @@ function renderPlatformLiveGrid() {
     card.innerHTML = `
       <div class="platform-live-title">
         ${icon}
-        <span class="platform-live-name" title="${dest.name || dest.platform.toUpperCase()}">${dest.name || dest.platform.toUpperCase()}</span>
+        <span class="platform-live-name" title="${escapeHtml(dest.name || dest.platform.toUpperCase())}">${escapeHtml(dest.name || dest.platform.toUpperCase())}</span>
       </div>
       <div class="platform-live-actions">
         <button type="button" class="btn-start-platform" id="btnStart_${dest.id}" onclick="startPlatformMidStream('${dest.id}')" title="Add and start this platform mid-stream">
-          ▶ Go Live
+          ${t('btnGoLivePlatform')}
         </button>
         <span id="liveBadge_${dest.id}" class="platform-live-badge status-offline">
           <span class="live-dot">●</span>
-          <span class="live-text">STANDBY</span>
+          <span class="live-text">${t('statusStandbyBadge')}</span>
         </span>
       </div>
     `;
@@ -4261,12 +4513,27 @@ function updateLiveHeaderDynamic() {
 /**
  * Helper to update live badge element and toggle retry button
  */
+function localizeLiveBadgeLabel(rawLabel) {
+  const keyMap = {
+    LIVE: 'statusLiveBadge',
+    ENDED: 'statusEndedBadge',
+    'STARTING...': 'statusStartingBadge',
+    STARTING: 'statusStartingBadge',
+    FAILED: 'statusFailedBadge',
+    STANDBY: 'statusStandbyBadge',
+    'NO VIDEO INGEST': 'statusNoIngestBadge',
+    ERROR: 'statusErrorBadge',
+  };
+  const key = keyMap[String(rawLabel || '').toUpperCase()];
+  return key ? t(key) : rawLabel;
+}
+
 function updateCardBadge(destId, status, label) {
   const badge = document.getElementById(`liveBadge_${destId}`);
   if (!badge) return;
   badge.className = `platform-live-badge status-${status}`;
   const textEl = badge.querySelector('.live-text');
-  if (textEl) textEl.textContent = label;
+  if (textEl) textEl.textContent = localizeLiveBadgeLabel(label);
 
   const retryBtn = document.getElementById(`btnRetry_${destId}`);
   if (retryBtn) {
@@ -4390,73 +4657,95 @@ async function retryDestination(destId) {
 window.retryDestination = retryDestination;
 
 /**
- * Stop a single secondary destination mid-stream without ending the main OBS broadcast
+ * Stop a single secondary destination mid-stream with seamless inline 2-click confirm
  */
+let pendingStopPlatformId = null;
+let pendingStopPlatformTimer = null;
+
+function resetPendingStopPlatform() {
+  if (pendingStopPlatformTimer) {
+    clearTimeout(pendingStopPlatformTimer);
+    pendingStopPlatformTimer = null;
+  }
+  const prevId = pendingStopPlatformId;
+  pendingStopPlatformId = null;
+  if (prevId) {
+    const prevBtn = document.getElementById(`btnStop_${prevId}`);
+    if (prevBtn && !prevBtn.disabled) {
+      prevBtn.classList.remove('confirming');
+      prevBtn.textContent = t('btnStopPlatform');
+    }
+  }
+}
+
 async function stopPlatformMidStream(destId) {
   const dest = state.activeBroadcast.destinations.find((d) => d.id === destId);
   if (!dest || dest.id === state.activeBroadcast.destinations[0]?.id) return;
 
+  const stopBtn = document.getElementById(`btnStop_${destId}`);
+
+  // First click: arm inline confirmation directly on the button
+  if (pendingStopPlatformId !== destId) {
+    resetPendingStopPlatform();
+    pendingStopPlatformId = destId;
+    if (stopBtn) {
+      stopBtn.classList.add('confirming');
+      stopBtn.textContent = t('btnConfirmStopPlatform');
+    }
+    pendingStopPlatformTimer = setTimeout(() => resetPendingStopPlatform(), 3500);
+    return;
+  }
+
+  // Second click within window: execute stop immediately
+  resetPendingStopPlatform();
   const label = dest.name || dest.platform.toUpperCase();
-  showAlert(
-    `STOP ${label.toUpperCase()}?`,
-    `This will end the live stream on ${label} only. Your other active platforms will keep streaming.`,
-    [
-      { label: 'Cancel', onClick: () => {} },
-      {
-        label: `⏹ Stop ${label}`,
-        onClick: async () => {
-          const stopBtn = document.getElementById(`btnStop_${destId}`);
-          if (stopBtn) {
-            stopBtn.disabled = true;
-            stopBtn.textContent = 'Stopping...';
-          }
-          try {
-            try {
-              await state.obs.call('StopOutput', { outputName: `simple_streamer_out_${destId}` });
-            } catch (_) {}
+  if (stopBtn) {
+    stopBtn.disabled = true;
+    stopBtn.textContent = t('btnStoppingPlatform');
+  }
+  try {
+    try {
+      await state.obs.call('StopOutput', { outputName: `simple_streamer_out_${destId}` });
+    } catch (_) {}
 
-            try {
-              const token = getAuthToken();
-              const hwid = await syncDeviceHwidFromBridge();
-              await fetch(`${state.config.backendUrl}/end-live`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                  ...(hwid ? { 'x-device-hwid': hwid } : {}),
-                  ...(state.config.apiKey ? { 'x-api-key': state.config.apiKey } : {}),
-                },
-                body: JSON.stringify({
-                  ...(token ? { token } : {}),
-                  ...(hwid ? { hwid } : {}),
-                  destinations: [{
-                    id: dest.id,
-                    platform: dest.platform,
-                    broadcastId: dest.broadcastId,
-                    liveVideoId: dest.liveVideoId,
-                    refreshToken: dest.refreshToken || dest.credentials?.refreshToken,
-                    accessToken: dest.accessToken || dest.credentials?.accessToken,
-                  }],
-                }),
-              });
-            } catch (endErr) {
-              logDiag(`Note on cloud teardown for ${label}: ${endErr.message}`);
-            }
-
-            dest.status = 'ended';
-            dest.isLive = false;
-            dest.localOutputActive = false;
-            dest.cloudStatus = 'ENDED';
-            dest.errorMessage = null;
-            logDiag(`✓ Stopped ${label} individually (other platforms remain live).`);
-            renderPlatformLiveGrid();
-          } catch (err) {
-            logDiag(`Failed stopping ${label}: ${err.message}`);
-          }
+    try {
+      const token = getAuthToken();
+      const hwid = await syncDeviceHwidFromBridge();
+      await fetch(`${state.config.backendUrl}/end-live`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(hwid ? { 'x-device-hwid': hwid } : {}),
+          ...(state.config.apiKey ? { 'x-api-key': state.config.apiKey } : {}),
         },
-      },
-    ]
-  );
+        body: JSON.stringify({
+          ...(token ? { token } : {}),
+          ...(hwid ? { hwid } : {}),
+          destinations: [{
+            id: dest.id,
+            platform: dest.platform,
+            broadcastId: dest.broadcastId,
+            liveVideoId: dest.liveVideoId,
+            refreshToken: dest.refreshToken || dest.credentials?.refreshToken,
+            accessToken: dest.accessToken || dest.credentials?.accessToken,
+          }],
+        }),
+      });
+    } catch (endErr) {
+      logDiag(`Note on cloud teardown for ${label}: ${endErr.message}`);
+    }
+
+    dest.status = 'ended';
+    dest.isLive = false;
+    dest.localOutputActive = false;
+    dest.cloudStatus = 'ENDED';
+    dest.errorMessage = null;
+    logDiag(`✓ Stopped ${label} individually (other platforms remain live).`);
+    renderPlatformLiveGrid();
+  } catch (err) {
+    logDiag(`Failed stopping ${label}: ${err.message}`);
+  }
 }
 window.stopPlatformMidStream = stopPlatformMidStream;
 
@@ -4751,10 +5040,13 @@ function stopMetricsPolling() {
  * Periodically verifies platform lifecycle status directly via cloud backend
  */
 async function pollCloudStatus() {
-  const activeYT = state.activeBroadcast.destinations.find((d) => d.platform === 'youtube' && d.broadcastId && d.status !== 'ended');
-  const activeFB = state.activeBroadcast.destinations.find((d) => d.platform === 'facebook' && d.liveVideoId && d.status !== 'ended');
+  const activeCloudDests = (state.activeBroadcast?.destinations || []).filter(
+    (d) =>
+      d.status !== 'ended' &&
+      ((d.platform === 'youtube' && d.broadcastId) || (d.platform === 'facebook' && d.liveVideoId))
+  );
 
-  if (!activeYT && !activeFB) return;
+  if (activeCloudDests.length === 0) return;
 
   try {
     const res = await fetch(`${state.config.backendUrl}/broadcast-status`, {
@@ -4764,58 +5056,65 @@ async function pollCloudStatus() {
         ...(state.config.apiKey ? { 'x-api-key': state.config.apiKey } : {}),
       },
       body: JSON.stringify({
-        liveVideoId: activeFB?.liveVideoId,
-        broadcastId: activeYT?.broadcastId,
-        fbToken: activeFB?.accessToken,
-        ytRefreshToken: activeYT?.refreshToken,
+        destinations: activeCloudDests.map((d) => ({
+          id: d.id,
+          platform: d.platform,
+          broadcastId: d.broadcastId,
+          refreshToken: d.refreshToken,
+          liveVideoId: d.liveVideoId,
+          accessToken: d.accessToken,
+        })),
       }),
     });
     if (!res.ok) return;
     const data = await res.json();
+    const results = Array.isArray(data.results) ? data.results : [];
 
-    if (activeFB && data.facebook) {
-      const elapsed = Date.now() - (activeFB.startedAt || state.streamStartTime || Date.now());
-      const isSecondaryFB = state.activeBroadcast.destinations.indexOf(activeFB) > 0;
-      const localOk = !isSecondaryFB || activeFB.localOutputActive === true;
-      if (data.facebook.isLive && localOk) {
-        activeFB.isLive = true;
-        activeFB.cloudStatus = data.facebook.status;
-        updateCardBadge(activeFB.id, 'live', 'LIVE');
-      } else if (data.facebook.status === 'VOD' || data.facebook.status === 'ENDED') {
-        activeFB.isLive = false;
-        activeFB.cloudStatus = data.facebook.status;
-        updateCardBadge(activeFB.id, 'offline', 'ENDED');
-      } else if ((data.facebook.status === 'UNPUBLISHED' || data.facebook.status === 'WAITING_FOR_VIDEO') && elapsed > 20000) {
-        activeFB.isLive = false;
-        activeFB.cloudStatus = data.facebook.status;
-        updateCardBadge(activeFB.id, 'offline', 'NO VIDEO INGEST');
-      } else if (data.facebook.status === 'ERROR' || data.facebook.error) {
-        logDiag(`Facebook Graph API notice: ${data.facebook.error || data.facebook.status}`);
-        // Transient Graph API check error must never tear down or flap a stream during initial handshake or while OBS confirms it is transmitting
-        if (!activeFB.isLive && elapsed > 20000) {
-          activeFB.cloudStatus = 'error';
-          updateCardBadge(activeFB.id, 'offline', 'ERROR');
+    for (const item of results) {
+      const dest = activeCloudDests.find((d) => d.id === item.id);
+      if (!dest) continue;
+
+      if (dest.platform === 'facebook') {
+        const elapsed = Date.now() - (dest.startedAt || state.streamStartTime || Date.now());
+        const isSecondaryFB = state.activeBroadcast.destinations.indexOf(dest) > 0;
+        const localOk = !isSecondaryFB || dest.localOutputActive === true;
+        if (item.isLive && localOk) {
+          dest.isLive = true;
+          dest.cloudStatus = item.status;
+          updateCardBadge(dest.id, 'live', 'LIVE');
+        } else if (item.status === 'VOD' || item.status === 'ENDED') {
+          dest.isLive = false;
+          dest.cloudStatus = item.status;
+          updateCardBadge(dest.id, 'offline', 'ENDED');
+        } else if ((item.status === 'UNPUBLISHED' || item.status === 'WAITING_FOR_VIDEO') && elapsed > 20000) {
+          dest.isLive = false;
+          dest.cloudStatus = item.status;
+          updateCardBadge(dest.id, 'offline', 'NO VIDEO INGEST');
+        } else if (item.status === 'ERROR' || item.error) {
+          logDiag(`Facebook Graph API notice (${dest.name}): ${item.error || item.status}`);
+          if (!dest.isLive && elapsed > 20000) {
+            dest.cloudStatus = 'error';
+            updateCardBadge(dest.id, 'offline', 'ERROR');
+          }
         }
-      }
-    }
-
-    if (activeYT && data.youtube) {
-      activeYT.cloudStatus = data.youtube.status;
-      if (data.youtube.isLive || data.youtube.status === 'ready' || data.youtube.status === 'liveStarting' || data.youtube.status === 'testing') {
-        activeYT.isLive = true;
-        updateCardBadge(activeYT.id, 'live', 'LIVE');
-      } else if (data.youtube.status === 'complete') {
-        activeYT.isLive = false;
-        updateCardBadge(activeYT.id, 'offline', 'ENDED');
-        if (!activeYT._endedAlerted && activeYT.status !== 'ended' && !state.isEnding) {
-          activeYT._endedAlerted = true;
-          logDiag(`ALERT: YouTube broadcast (${activeYT.broadcastId}) ended unexpectedly while OBS is still streaming.`);
-          showAlert(
-            'YOUTUBE STREAM ENDED',
-            'YouTube marked this broadcast as ENDED while OBS is still running. Check your connection or restart the stream.',
-            [],
-            'error'
-          );
+      } else if (dest.platform === 'youtube') {
+        dest.cloudStatus = item.status;
+        if (item.isLive || item.status === 'ready' || item.status === 'liveStarting' || item.status === 'testing') {
+          dest.isLive = true;
+          updateCardBadge(dest.id, 'live', 'LIVE');
+        } else if (item.status === 'complete') {
+          dest.isLive = false;
+          updateCardBadge(dest.id, 'offline', 'ENDED');
+          if (!dest._endedAlerted && dest.status !== 'ended' && !state.isEnding) {
+            dest._endedAlerted = true;
+            logDiag(`ALERT: YouTube broadcast (${dest.name} / ${dest.broadcastId}) ended unexpectedly while OBS is still streaming.`);
+            showAlert(
+              'YouTube stream ended',
+              `${dest.name} marked this broadcast as ended while OBS is still running. Check your connection or restart the stream.`,
+              [],
+              'error'
+            );
+          }
         }
       }
     }
@@ -5086,7 +5385,9 @@ function prepareAuthSessions() {
 
   const ytRedirectUri = encodeURIComponent(`${state.config.backendUrl}/auth/callback/youtube`);
   const ytScope = encodeURIComponent('https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.force-ssl');
-  state.ytAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${ytClientId}&redirect_uri=${ytRedirectUri}&response_type=code&scope=${ytScope}&access_type=offline&prompt=consent&state=${state.ytSessionId}`;
+  const hasExistingYt = (state.destinations || []).some((d) => d.platform === 'youtube');
+  const ytPrompt = encodeURIComponent(hasExistingYt ? 'select_account consent' : 'consent');
+  state.ytAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${ytClientId}&redirect_uri=${ytRedirectUri}&response_type=code&scope=${ytScope}&access_type=offline&prompt=${ytPrompt}&state=${state.ytSessionId}`;
 
   const fbRedirectUri = encodeURIComponent(`${state.config.backendUrl}/auth/callback/facebook`);
   const fbScope = encodeURIComponent('pages_show_list,pages_manage_posts,publish_video,pages_read_engagement,public_profile,business_management');
@@ -5109,6 +5410,9 @@ function initEvents() {
       renderTemplateOptions();
       renderDestinationsList();
       renderDestinationsPills();
+      updateTitleCounter();
+      updateDescCounter();
+      if (state.isStreaming) renderPlatformLiveGrid();
       updateAccountUI(currentAccountSession);
       updateActionBtnState();
     };
@@ -5141,9 +5445,16 @@ function initEvents() {
       return;
     }
     if (state.isStreaming) {
-      if (confirm(t('confirmEndStream'))) {
-        handleEndStream();
+      if (!pendingEndStreamConfirm) {
+        pendingEndStreamConfirm = true;
+        el.actionBtn.className = 'btn-primary stop confirming';
+        el.actionBtnText.textContent = t('confirmEndStreamBtn');
+        if (pendingEndStreamTimer) clearTimeout(pendingEndStreamTimer);
+        pendingEndStreamTimer = setTimeout(resetEndStreamConfirm, 2000);
+        return;
       }
+      resetEndStreamConfirm();
+      handleEndStream();
     } else {
       handleGoLive();
     }
@@ -5185,13 +5496,65 @@ function initEvents() {
     };
   }
 
-  // Broadcast Template Selector & Title Counter Init
-  if (el.templateSelector) {
+  // Broadcast Preset Popover & Title Counter Init
+  if (el.presetTriggerBtn) {
     renderTemplateOptions();
-    el.templateSelector.onchange = handleTemplateSelect;
+    el.presetTriggerBtn.onclick = (e) => {
+      e.stopPropagation();
+      togglePresetPopover();
+    };
+    if (el.btnPresetUpdateActive) {
+      el.btnPresetUpdateActive.onclick = () => saveChangesToActivePreset();
+    }
+    if (el.btnPresetShowCreate) {
+      el.btnPresetShowCreate.onclick = () => showPresetCreateForm();
+    }
+    if (el.btnPresetCancelCreate) {
+      el.btnPresetCancelCreate.onclick = () => hidePresetCreateForm();
+    }
+    if (el.btnPresetConfirmCreate) {
+      el.btnPresetConfirmCreate.onclick = () => createPresetFromCurrent(el.presetNameInput?.value);
+    }
+    if (el.presetNameInput) {
+      el.presetNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          createPresetFromCurrent(el.presetNameInput.value);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          hidePresetCreateForm();
+        }
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (
+        isPresetPopoverOpen() &&
+        (!el.presetPickerWrap || !el.presetPickerWrap.contains(e.target)) &&
+        (!el.presetPopover || !el.presetPopover.contains(e.target))
+      ) {
+        closePresetPopover();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isPresetPopoverOpen()) {
+        closePresetPopover();
+      }
+    });
     syncPresetsWithCloud(false);
   }
+  if (el.btnQuickManageDest) {
+    el.btnQuickManageDest.onclick = () => navigateTo('destinations');
+  }
+  if (el.thumbnailDropzone) {
+    el.thumbnailDropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        el.thumbnailInput?.click();
+      }
+    });
+  }
   updateTitleCounter();
+  updateDescCounter();
 
   // Settings Navigation & Subpages
   if (el.toggleDiagBtn) {
@@ -5249,18 +5612,37 @@ function initEvents() {
   loadCachedAccountSession();
   verifyAccountSession();
 
-  // Toggle Add Platform Options Grid
+  // Toggle Add Platform Options Grid / Popover
+  const addPlatformWrap = document.getElementById('addPlatformWrap');
   const collapseAddPlatforms = () => {
     if (el.addPlatformsGrid) el.addPlatformsGrid.style.display = 'none';
-    if (el.btnToggleAddPlatforms) el.btnToggleAddPlatforms.textContent = t('btnAddPlatform');
+    if (el.btnToggleAddPlatforms) {
+      el.btnToggleAddPlatforms.textContent = t('btnAddPlatform');
+      el.btnToggleAddPlatforms.setAttribute('aria-expanded', 'false');
+    }
   };
 
   if (el.btnToggleAddPlatforms && el.addPlatformsGrid) {
-    el.btnToggleAddPlatforms.onclick = () => {
+    el.btnToggleAddPlatforms.onclick = (e) => {
+      e.stopPropagation();
       const isHidden = el.addPlatformsGrid.style.display === 'none';
       el.addPlatformsGrid.style.display = isHidden ? 'grid' : 'none';
       el.btnToggleAddPlatforms.textContent = isHidden ? t('btnClosePlatforms') : t('btnAddPlatform');
+      el.btnToggleAddPlatforms.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
     };
+    document.addEventListener('click', (e) => {
+      if (
+        el.addPlatformsGrid.style.display !== 'none' &&
+        (!addPlatformWrap || !addPlatformWrap.contains(e.target))
+      ) {
+        collapseAddPlatforms();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && el.addPlatformsGrid.style.display !== 'none') {
+        collapseAddPlatforms();
+      }
+    });
   }
 
   // Discovery Card Actions
@@ -5294,7 +5676,7 @@ function initEvents() {
     };
   }
 
-  // Add Twitch Channel (1-Click OAuth Sign-In - Free)
+  // Add Twitch Channel
   if (el.btnAddTwitch) {
     el.btnAddTwitch.onclick = async () => {
       collapseAddPlatforms();
@@ -5302,26 +5684,11 @@ function initEvents() {
       const twitchUrl = `${state.config.backendUrl}/auth/twitch/start?session=${sessionId}`;
       await openExternalUrl(twitchUrl);
       logDiag('Waiting for Twitch authorization in browser...');
-      showAlert(
-        'CONNECTING TWITCH',
-        'Opening Twitch sign-in in your default browser...<br><span style="color:#94a3b8;font-size:11px;display:block;margin-top:4px;">If your system opened inside OBS or a popup was blocked, click [📋 COPY LINK] and paste into your browser.</span>',
-        [
-          {
-            label: '📋 COPY LINK',
-            onClick: () => {
-              navigator.clipboard.writeText(twitchUrl);
-              showAlert('COPIED!', 'Twitch authorization link copied to clipboard. Paste into Chrome, Firefox, or Safari.', [], 'success');
-            }
-          },
-          { label: 'CANCEL', onClick: () => clearAlert() }
-        ],
-        'info'
-      );
-      startTwitchPoll(sessionId);
+      startTwitchPoll(sessionId, twitchUrl);
     };
   }
 
-  // Add Kick Channel (1-Click OAuth Sign-In - Free)
+  // Add Kick Channel
   if (el.btnAddKick) {
     el.btnAddKick.onclick = async () => {
       collapseAddPlatforms();
@@ -5329,22 +5696,7 @@ function initEvents() {
       const kickUrl = `${state.config.backendUrl}/auth/kick/start?session=${sessionId}`;
       await openExternalUrl(kickUrl);
       logDiag('Waiting for Kick authorization in browser...');
-      showAlert(
-        'CONNECTING KICK',
-        'Opening Kick sign-in in your default browser...<br><span style="color:#94a3b8;font-size:11px;display:block;margin-top:4px;">If your system opened inside OBS or a popup was blocked, click [📋 COPY LINK] and paste into your browser.</span>',
-        [
-          {
-            label: '📋 COPY LINK',
-            onClick: () => {
-              navigator.clipboard.writeText(kickUrl);
-              showAlert('COPIED!', 'Kick authorization link copied to clipboard. Paste into Chrome, Firefox, or Safari.', [], 'success');
-            }
-          },
-          { label: 'CANCEL', onClick: () => clearAlert() }
-        ],
-        'info'
-      );
-      startKickPoll(sessionId);
+      startKickPoll(sessionId, kickUrl);
     };
   }
 
@@ -5650,7 +6002,9 @@ function isLikelyMojibake(incoming, currentLocal) {
     }
     updateTextDirection(input);
     if (id === 'lessonTitle') updateTitleCounter();
+    if (id === 'lessonDescription') updateDescCounter();
     input.addEventListener('input', () => {
+      lastLocalMetadataEditAt = Date.now();
       const val = input.value.trim();
       if (!val.includes('[object')) {
         localStorage.setItem('dock_' + id, val);
@@ -5659,6 +6013,7 @@ function isLikelyMojibake(incoming, currentLocal) {
       clearTimeout(syncDebounceTimer);
       syncDebounceTimer = setTimeout(() => syncMetadataToBridgeAndRemote(), 200);
       if (id === 'lessonTitle') updateTitleCounter();
+      if (id === 'lessonDescription') updateDescCounter();
       if (activePresetId) renderTemplateOptions();
       checkLiveMetadataDirty();
     });
@@ -5706,6 +6061,7 @@ function isLikelyMojibake(incoming, currentLocal) {
           descEl.value = cleanedDesc;
           finalDesc = cleanedDesc;
           localStorage.setItem('dock_lessonDescription', cleanedDesc);
+          updateDescCounter();
           updateTextDirection(descEl);
           if (cleanedDesc !== cfg.description) healedBridge = true;
         }
@@ -5721,8 +6077,14 @@ function isLikelyMojibake(incoming, currentLocal) {
     })
     .catch(() => {});
 
-  // Continuous bidirectional sync loop (syncs edits from phone every 1.5s if not currently typing on PC)
+  // Continuous bidirectional sync loop (only pulls genuine NEW mobile-remote edits, never reverts local presets/typing)
+  let lastSeenBridgeTitle = null;
+  let lastSeenBridgeDesc = null;
+
   setInterval(() => {
+    // Respect recent local edits or preset selections so an in-flight /save-title never races and reverts fields
+    if (Date.now() - lastLocalMetadataEditAt < 4000) return;
+
     const titleEl = document.getElementById('lessonTitle');
     const descEl = document.getElementById('lessonDescription');
     const isTypingTitle = (document.activeElement === titleEl);
@@ -5732,6 +6094,8 @@ function isLikelyMojibake(incoming, currentLocal) {
       .then((r) => r.json())
       .then((cfg) => {
         if (!cfg || !cfg.ok) return;
+        if (Date.now() - lastLocalMetadataEditAt < 4000) return;
+
         if (cfg.authToken && cfg.authToken.trim() && cfg.authToken.trim() !== getAuthToken()) {
           logDiag('Auto-applying bridge license token...');
           localStorage.setItem('simple_streamer_auth_token', cfg.authToken.trim());
@@ -5743,7 +6107,9 @@ function isLikelyMojibake(incoming, currentLocal) {
 
         if (!isTypingTitle && titleEl && cfg.title !== undefined && !cfg.title.includes('[object')) {
           const incomingTitle = stripLegacyMosqueDefault(cleanMojibake(cfg.title), false);
-          if (incomingTitle !== titleEl.value && !isLikelyMojibake(incomingTitle, titleEl.value)) {
+          const bridgeChanged = lastSeenBridgeTitle !== null && incomingTitle !== lastSeenBridgeTitle;
+          lastSeenBridgeTitle = incomingTitle;
+          if (bridgeChanged && incomingTitle !== titleEl.value && !isLikelyMojibake(incomingTitle, titleEl.value)) {
             titleEl.value = incomingTitle;
             healTitle = incomingTitle;
             localStorage.setItem('dock_lessonTitle', incomingTitle);
@@ -5754,10 +6120,13 @@ function isLikelyMojibake(incoming, currentLocal) {
         }
         if (!isTypingDesc && descEl && cfg.description !== undefined && !cfg.description.includes('[object')) {
           const incomingDesc = stripLegacyMosqueDefault(cleanMojibake(cfg.description), true);
-          if (incomingDesc !== descEl.value && !isLikelyMojibake(incomingDesc, descEl.value)) {
+          const bridgeChanged = lastSeenBridgeDesc !== null && incomingDesc !== lastSeenBridgeDesc;
+          lastSeenBridgeDesc = incomingDesc;
+          if (bridgeChanged && incomingDesc !== descEl.value && !isLikelyMojibake(incomingDesc, descEl.value)) {
             descEl.value = incomingDesc;
             healDesc = incomingDesc;
             localStorage.setItem('dock_lessonDescription', incomingDesc);
+            updateDescCounter();
             updateTextDirection(descEl);
             if (incomingDesc !== cfg.description) healedBridge = true;
           }
