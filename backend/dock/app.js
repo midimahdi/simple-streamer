@@ -689,7 +689,7 @@ async function checkForAppUpdates() {
     if (data.proOffer) {
       state.proOffer = data.proOffer;
       if (!currentAccountSession?.isPro && !currentAccountSession?.is_founding_member) {
-        renderAccountView();
+        updateAccountUI(currentAccountSession);
       }
     }
 
@@ -708,7 +708,7 @@ async function checkForAppUpdates() {
     }
 
     if (el.updateBanner && el.updateBannerText && el.btnDownloadUpdate) {
-      el.updateBannerText.innerHTML = `Update available: <strong>v${data.latestVersion}</strong>`;
+      el.updateBannerText.innerHTML = t('updateAvailable', { version: data.latestVersion });
       const isMac = /Mac|iPhone|iPad/i.test(navigator.userAgent || navigator.platform);
       const downloadUrl = isMac ? data.macDownloadUrl : data.windowsDownloadUrl;
       const targetUrl = downloadUrl || data.releaseUrl || 'https://simple-streamer.bdjlmn.com';
