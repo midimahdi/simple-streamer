@@ -124,7 +124,6 @@ export const SCHEMA_JSON_LD = {
       "operatingSystem": ["Windows 10", "Windows 11", "macOS 12+"],
       "processorRequirements": "64-bit x86_64 or Apple Silicon (ARM64)",
       "memoryRequirements": "32 MB RAM",
-      "softwareVersion": "1.0.0",
       "license": "https://www.gnu.org/licenses/gpl-2.0.html",
       "downloadUrl": "https://github.com/midimahdi/simple-streamer/releases/latest",
       "url": "https://simple-streamer.bdjlmn.com/",
