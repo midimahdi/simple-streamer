@@ -1235,6 +1235,16 @@ select {
   flex-shrink: 0;
 }
 
+.dest-pill.invalid {
+  border-color: var(--color-live-border);
+  background: var(--color-live-soft);
+  color: var(--text-primary);
+}
+
+.dest-pill-dot.invalid {
+  background: var(--color-live-ink);
+}
+
 .dest-pill.disabled {
   opacity: 0.5;
 }
@@ -1907,8 +1917,7 @@ select {
 
 .destination-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 8px;
   padding: 10px 11px;
   background: var(--bg-surface);
@@ -1919,6 +1928,56 @@ select {
 
 .destination-card:hover {
   border-color: var(--border-card);
+}
+
+.destination-card--invalid {
+  border-color: var(--color-live-border);
+  background: linear-gradient(180deg, var(--color-live-soft), var(--bg-surface) 70%);
+}
+
+.destination-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.destination-card-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--color-live-border);
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--color-live-ink);
+}
+
+.destination-card-error-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.btn-reconnect-dest {
+  height: 24px;
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--color-live);
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.btn-reconnect-dest:hover {
+  background: var(--color-live-hover);
 }
 
 .destination-card-left {

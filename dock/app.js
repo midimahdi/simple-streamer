@@ -757,24 +757,34 @@ async function resetAllLocalState() {
   if (!confirm('Are you sure you want to reset all local settings, connected accounts, and cached tokens to start fresh?')) {
     return;
   }
+  state.destinations = [];
   try {
     localStorage.clear();
     sessionStorage.clear();
   } catch (_) {}
-  try {
-    await fetch('http://127.0.0.1:45455/broadcast-state', {
+  const bridgeHeaders = { 'Content-Type': 'application/json' };
+  await Promise.allSettled([
+    fetch('http://127.0.0.1:45455/save-state-destinations', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: '', description: '', destinations: [] }),
-    });
-  } catch (_) {}
-  try {
-    await fetch('http://127.0.0.1:45455/save-auth', {
+      headers: bridgeHeaders,
+      body: JSON.stringify({ destinations: [] }),
+    }),
+    fetch('http://127.0.0.1:45455/save-title', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: bridgeHeaders,
+      body: JSON.stringify({ title: '', description: '' }),
+    }),
+    fetch('http://127.0.0.1:45455/save-destinations', {
+      method: 'POST',
+      headers: bridgeHeaders,
+      body: JSON.stringify({ enabled: false, destinations: [] }),
+    }),
+    fetch('http://127.0.0.1:45455/save-auth', {
+      method: 'POST',
+      headers: bridgeHeaders,
       body: JSON.stringify({ token: '' }),
-    });
-  } catch (_) {}
+    }),
+  ]);
   window.location.reload();
 }
 
@@ -2267,15 +2277,20 @@ function renderDestinationsPills() {
 
   state.destinations.forEach((dest) => {
     const isRuntimePrimary = Boolean(dest.enabled && activePrimary && activePrimary.id === dest.id);
+    const isInvalid = dest.status === 'invalid' && !dest.credentials?.streamKey && !dest.streamKey;
     const pill = document.createElement('button');
     pill.type = 'button';
-    pill.className = `dest-pill ${dest.enabled ? 'active' : 'disabled'}`;
-    pill.title = isRuntimePrimary
-      ? (state.isStreaming ? `${dest.name} (${t('anchorPlatformTitle')}) - ${t('anchorPlatformTip')}` : `${dest.name} (${t('primaryBadge')})`)
-      : `${dest.name}`;
+    pill.className = `dest-pill ${dest.enabled ? 'active' : 'disabled'}${isInvalid ? ' invalid' : ''}`;
+    pill.title = isInvalid
+      ? `${dest.name} — ${dest.statusError || 'Invalid or expired credentials. Open Settings → Destinations to reconnect.'}`
+      : isRuntimePrimary
+        ? (state.isStreaming ? `${dest.name} (${t('anchorPlatformTitle')}) - ${t('anchorPlatformTip')}` : `${dest.name} (${t('primaryBadge')})`)
+        : `${dest.name}`;
 
     const icon = PLATFORM_ICONS[dest.platform] || '';
-    const dotHtml = dest.enabled ? '<span class="dest-pill-dot" aria-hidden="true"></span>' : '';
+    const dotHtml = isInvalid
+      ? '<span class="dest-pill-dot invalid" aria-hidden="true"></span>'
+      : (dest.enabled ? '<span class="dest-pill-dot" aria-hidden="true"></span>' : '');
     pill.innerHTML = `${icon}<span>${escapeHtml(dest.name)}</span>${dotHtml}`;
     pill.onclick = () => {
       if (state.isStreaming) {
@@ -2315,11 +2330,12 @@ function renderDestinationsList() {
   }
 
   state.destinations.forEach((dest) => {
+    const hasStreamKey = Boolean(dest.credentials?.streamKey || dest.streamKey);
+    const isInvalid = dest.status === 'invalid' && !hasStreamKey;
     const card = document.createElement('div');
-    card.className = 'destination-card';
+    card.className = `destination-card${isInvalid ? ' destination-card--invalid' : ''}`;
 
     const icon = PLATFORM_ICONS[dest.platform] || '';
-    const hasStreamKey = Boolean(dest.credentials?.streamKey || dest.streamKey);
     const hasRefreshToken = Boolean(dest.credentials?.refreshToken);
     const hasOAuth = !!(
       dest.credentials?.userToken ||
@@ -2344,17 +2360,40 @@ function renderDestinationsList() {
         </div>`
       : `<button type="button" class="btn-make-primary" id="pri_${dest.id}" title="${t('makePrimary')}">${t('makePrimary')}</button>`;
 
+    const canReconnect = ['youtube', 'facebook', 'twitch', 'kick'].includes(dest.platform);
+    const errorReason = dest.statusError || 'Credentials expired or invalid. Reconnect or remove this destination.';
+    const errorHtml = isInvalid
+      ? `<div class="destination-card-error">
+          <span class="destination-card-error-text">${escapeHtml(errorReason)}</span>
+          ${canReconnect ? `<button type="button" class="btn-reconnect-dest" id="reconn_${dest.id}">Reconnect</button>` : ''}
+        </div>`
+      : '';
+
     card.innerHTML = `
-      <div class="destination-card-left">
-        ${icon}
-        <span class="destination-name">${escapeHtml(dest.name)}</span>
+      <div class="destination-card-row">
+        <div class="destination-card-left">
+          ${icon}
+          <span class="destination-name">${escapeHtml(dest.name)}</span>
+        </div>
+        <div class="destination-card-right">
+          ${primaryControlHtml}
+          ${authSyncHtml}
+          <button type="button" class="btn-icon-del" id="del_${dest.id}" title="${t('removeDestinationTip')}" aria-label="${t('removeDestinationTip')}">${UI_ICONS.close}</button>
+        </div>
       </div>
-      <div class="destination-card-right">
-        ${primaryControlHtml}
-        ${authSyncHtml}
-        <button type="button" class="btn-icon-del" id="del_${dest.id}" title="${t('removeDestinationTip')}" aria-label="${t('removeDestinationTip')}">${UI_ICONS.close}</button>
-      </div>
+      ${errorHtml}
     `;
+
+    // Reconnect invalid destination
+    const reconnBtn = card.querySelector(`#reconn_${dest.id}`);
+    if (reconnBtn) {
+      reconnBtn.onclick = () => {
+        if (dest.platform === 'youtube' && el.btnAddYt) el.btnAddYt.click();
+        else if (dest.platform === 'facebook' && el.btnAddFb) el.btnAddFb.click();
+        else if (dest.platform === 'twitch' && el.btnAddTwitch) el.btnAddTwitch.click();
+        else if (dest.platform === 'kick' && el.btnAddKick) el.btnAddKick.click();
+      };
+    }
 
     // Set Primary destination handler
     const priBtn = card.querySelector(`#pri_${dest.id}`);
