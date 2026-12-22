@@ -54,9 +54,9 @@ const state = {
   },
   proOffer: {
     dealActive: true,
-    ctaLabel: 'Claim Lifetime Pass ($5) ↗',
-    alertCtaLabel: 'LIFETIME PASS ($5) ↗',
-    paymentUrl: 'https://buy.stripe.com/fZuaEXafk39B03W6e85EY02',
+    ctaLabel: 'Claim Lifetime Pass ($10) ↗',
+    alertCtaLabel: 'LIFETIME PASS ($10) ↗',
+    paymentUrl: 'https://buy.stripe.com/9B6cN59bg8tVcQI1XS5EY03',
     expiresAt: null,
   },
   discoveryCallback: null,
@@ -735,16 +735,16 @@ function getProOffer() {
       isDealActive = false;
     }
   }
-  const paymentUrl = offer.paymentUrl || state.config.stripePaymentUrl || 'https://buy.stripe.com/fZuaEXafk39B03W6e85EY02';
+  const paymentUrl = offer.paymentUrl || state.config.stripePaymentUrl || 'https://buy.stripe.com/9B6cN59bg8tVcQI1XS5EY03';
   return {
     dealActive: isDealActive,
-    title: isDealActive ? 'Lifetime Founding Pass — $5 Once' : 'Simple Streamer Pro ($12/yr)',
+    title: isDealActive ? 'Lifetime Founding Pass — $10 Once' : 'Simple Streamer Pro ($24/yr)',
     dealBadge: isDealActive ? 'Limited Deal' : 'Annual',
     ctaLabel: isDealActive
-      ? (offer.ctaLabel || 'Claim Lifetime Pass ($5) ↗')
-      : 'Upgrade to Pro ($12/yr) ↗',
+      ? (offer.ctaLabel || 'Claim Lifetime Pass ($10) ↗')
+      : 'Upgrade to Pro ($24/yr) ↗',
     alertCtaLabel: isDealActive
-      ? (offer.alertCtaLabel || 'Lifetime Pass ($5) ↗')
+      ? (offer.alertCtaLabel || 'Lifetime Pass ($10) ↗')
       : 'Upgrade Pro ↗',
     paymentUrl,
   };

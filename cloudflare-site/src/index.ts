@@ -327,8 +327,9 @@ ${JSON.stringify(SCHEMA_JSON_LD, null, 2)}
     .platform-badge svg {
       flex-shrink: 0;
     }
-    footer { border-top: 1px solid var(--border); padding-top: 32px; margin-top: 60px; font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
-    footer a { color: var(--muted); text-decoration: none; }
+    footer { border-top: 1px solid #1b202e; padding: 28px 0 8px; margin-top: 64px; font-size: 13.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .footer-links { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    footer a { color: var(--muted); text-decoration: none; transition: color 0.15s; }
     footer a:hover { color: #fff; }
     code { background: #1e222f; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 14px; color: #93c5fd; }
     
@@ -452,9 +453,12 @@ ${JSON.stringify(SCHEMA_JSON_LD, null, 2)}
       ${bodyContent}
     </main>
     <footer>
-      <div>© ${new Date().getFullYear()} MAHDI DIGITAL LLC. Simple Streamer — Open-source community broadcasting.</div>
-      <div>
-        <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/data-deletion">Data Deletion</a>
+      <div>© ${new Date().getFullYear()} Mahdi Badjelmane · Simple Streamer</div>
+      <div class="footer-links">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/data-deletion">Data Deletion</a>
+        <a href="https://github.com/midimahdi/simple-streamer" target="_blank" rel="noopener">GitHub</a>
       </div>
     </footer>
   </div>
@@ -1260,7 +1264,7 @@ function accountHtml(): string {
                 planTitleEl.innerHTML = '⭐ Pro Active';
                 planTitleEl.style.color = '#34d399';
                 planDescEl.innerText = 'Active Pro subscriber with multi-platform automated broadcast orchestration and remote control.';
-                if (actionArea) actionArea.innerHTML = '<span style="color: #34d399; font-size: 13px; font-weight: 700;">✓ Pro Subscription Active ($12/yr)</span>';
+                if (actionArea) actionArea.innerHTML = '<span style="color: #34d399; font-size: 13px; font-weight: 700;">✓ Pro Subscription Active ($24/yr)</span>';
               } else {
                 badgeEl.className = 'badge-free';
                 badgeEl.innerHTML = 'Free Tier';
@@ -1268,9 +1272,9 @@ function accountHtml(): string {
                 planTitleEl.style.color = '#94a3b8';
                 planDescEl.innerText = 'Community edition. Stream to multiple platforms with 0% extra CPU directly from OBS.';
                 if (actionArea) {
-                  var lifetimeUrl = 'https://buy.stripe.com/fZuaEXafk39B03W6e85EY02?client_reference_id=' + encodeURIComponent(currentUser.id) + '&prefilled_email=' + encodeURIComponent(currentUser.email || '');
-                  var annualUrl = 'https://buy.stripe.com/14A4gz2MSbG72c431W5EY00?client_reference_id=' + encodeURIComponent(currentUser.id) + '&prefilled_email=' + encodeURIComponent(currentUser.email || '');
-                  actionArea.innerHTML = '<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;"><a href="' + lifetimeUrl + '" class="btn btn-gold btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">🔥 Claim Lifetime Deal — $5 Once</a><a href="' + annualUrl + '" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">Annual $12/yr</a></div>';
+                  var lifetimeUrl = 'https://buy.stripe.com/9B6cN59bg8tVcQI1XS5EY03?client_reference_id=' + encodeURIComponent(currentUser.id) + '&prefilled_email=' + encodeURIComponent(currentUser.email || '');
+                  var annualUrl = 'https://buy.stripe.com/28E5kD9bg11t9Ewbys5EY05?client_reference_id=' + encodeURIComponent(currentUser.id) + '&prefilled_email=' + encodeURIComponent(currentUser.email || '');
+                  actionArea.innerHTML = '<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;"><a href="' + lifetimeUrl + '" class="btn btn-gold btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">🔥 Claim Lifetime Deal — $10 Once</a><a href="' + annualUrl + '" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">Annual $24/yr</a></div>';
                 }
               }
             }
@@ -1394,14 +1398,14 @@ function accountHtml(): string {
                 window.location.href = '/login';
                 return;
               }
-              var basePaymentUrl = 'https://buy.stripe.com/14A4gz2MSbG72c431W5EY00';
+              var basePaymentUrl = 'https://buy.stripe.com/28E5kD9bg11t9Ewbys5EY05';
               var checkoutUrl = basePaymentUrl + '?client_reference_id=' + encodeURIComponent(user.id) + '&prefilled_email=' + encodeURIComponent(user.email || '');
               window.location.href = checkoutUrl;
             } catch (err) {
               window.showAccountAlert('Error redirecting to Stripe: ' + err.message, 'error');
               if (btn) {
                 btn.disabled = false;
-                btn.innerText = '⭐ Upgrade to Pro — $12/yr';
+                btn.innerText = '⭐ Upgrade to Pro — $24/yr';
               }
             }
           };
@@ -1690,349 +1694,1524 @@ function accountHtml(): string {
 }
 
 function homeHtml(): string {
+  const homeExtraHead = `<style>
+    .container { max-width: 960px !important; padding: 36px 0 88px !important; }
+    header { margin-bottom: 36px; padding-bottom: 18px; }
+
+    /* Hero */
+    .ss-hero { text-align: center; margin-bottom: 72px; }
+    .ss-hero-title {
+      font-size: clamp(28px, 4.4vw, 48px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: #ffffff;
+      margin: 0 auto 28px;
+    }
+    .ss-hero-line {
+      display: block;
+      white-space: nowrap;
+    }
+    .ss-obs-inline-ico {
+      display: inline-block;
+      width: 0.82em;
+      height: 0.82em;
+      vertical-align: -0.1em;
+      margin: 0 0.08em 0 0.04em;
+    }
+    .ss-hero-accent {
+      background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 55%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .ss-hero-sub {
+      font-size: 17px;
+      color: #9ca3af;
+      max-width: 560px;
+      margin: 28px auto 24px;
+      line-height: 1.55;
+    }
+    .ss-hero-cta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .ss-hero-cta .btn-primary {
+      padding: 15px 32px;
+      font-size: 16px;
+      border-radius: 10px;
+    }
+
+    /* Realistic OBS Yami Showcase (Plays once smoothly -> stays live -> interactive on Stop/Edit) */
+    .ss-stage-wrap {
+      padding: 4px 0;
+      text-align: left;
+      position: relative;
+    }
+    .ss-stage-flex {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* Authentic OBS Studio Window (Official Yami.obt palette, stays complete when Live) */
+    .ss-obs-win {
+      background: #1D1F26;
+      border: 1px solid #3C404D;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+      position: relative;
+      width: 100%;
+      max-width: 790px;
+      flex: 0 0 auto;
+      transition: max-width 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ss-stage-wrap.streaming .ss-obs-win {
+      max-width: 590px;
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .ss-obs-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 11px;
+      background: #272A33;
+      border-bottom: 1px solid #13141A;
+      font-size: 11px;
+      color: #E1E1E1;
+      font-weight: 700;
+    }
+    .ss-win-dots { display: flex; gap: 6px; }
+    .ss-win-dots i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+    .ss-win-dots i:nth-child(1) { background: #ff5f57; }
+    .ss-win-dots i:nth-child(2) { background: #febc2e; }
+    .ss-win-dots i:nth-child(3) { background: #28c840; }
+
+    .ss-obs-workspace {
+      display: grid;
+      grid-template-columns: 1.52fr 0.88fr;
+      gap: 4px;
+      padding: 4px;
+      background: #1D1F26;
+      transition: grid-template-columns 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ss-stage-wrap.streaming .ss-obs-workspace {
+      grid-template-columns: 1.32fr 0.98fr;
+    }
+
+    /* Left OBS Area: Official #13141A Preview + Full Yami Bottom Docks (never hidden) */
+    .ss-obs-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .ss-obs-canvas-area {
+      background: #13141A;
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+    }
+    .ss-preview-screen {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 3px;
+      background: #0c0f1a;
+      border: 1px solid #323540;
+      position: relative;
+      overflow: hidden;
+    }
+    .ss-creator-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .ss-creator-head {
+      transform-origin: 160px 84px;
+      animation: ssHeadTalk 4.2s ease-in-out infinite;
+    }
+    .ss-creator-mouth {
+      transform-origin: 160px 93px;
+      animation: ssMouthTalk 0.9s ease-in-out infinite;
+    }
+    .ss-mic-led {
+      animation: ssMicGlow 2.4s ease-in-out infinite;
+    }
+    @keyframes ssHeadTalk {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      30% { transform: translateY(-1.2px) rotate(-1.2deg); }
+      65% { transform: translateY(-0.6px) rotate(1.1deg); }
+    }
+    @keyframes ssMouthTalk {
+      0%, 100% { transform: scaleY(0.5); }
+      25% { transform: scaleY(1.3); }
+      50% { transform: scaleY(0.7); }
+      75% { transform: scaleY(1.15); }
+    }
+    @keyframes ssMicGlow {
+      0%, 100% { opacity: 0.65; }
+      50% { opacity: 1; }
+    }
+
+    /* Authentic Yami Bottom Docks (Scenes / Sources / Audio Mixer / Controls) */
+    .ss-obs-bottom-docks {
+      display: grid;
+      grid-template-columns: 0.88fr 1fr 1.25fr 0.92fr;
+      gap: 4px;
+    }
+    .ss-yami-dock {
+      background: #272A33;
+      border: 1px solid #323540;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .ss-yami-dock-title {
+      background: #323540;
+      color: #E1E1E1;
+      font-size: 8.5px;
+      font-weight: 700;
+      padding: 3px 5px;
+      border-bottom: 1px solid #1D1F26;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ss-yami-dock-body {
+      padding: 4px;
+      font-size: 8.5px;
+      color: #D2D2D2;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      min-width: 0;
+    }
+    .ss-yami-row {
+      padding: 2px 4px;
+      border-radius: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ss-yami-row.sel { background: #284CB8; color: #FFFFFF; }
+    .ss-yami-meter-label {
+      font-size: 8px;
+      color: #D2D2D2;
+      display: flex;
+      justify-content: space-between;
+      white-space: nowrap;
+      margin-bottom: 2px;
+    }
+    .ss-yami-stereo {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+      margin-bottom: 3px;
+    }
+    .ss-yami-meter {
+      height: 3px;
+      border-radius: 1px;
+      background: #13141A;
+      position: relative;
+      overflow: hidden;
+    }
+    .ss-yami-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #37D247 0%, #37D247 68%, #E5AF24 84%, #E33B57 100%);
+      transition: width 0.08s linear;
+    }
+    .ss-yami-meter-peak {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #59D966;
+      left: 0%;
+      transition: left 0.12s linear;
+    }
+    .ss-yami-slider {
+      height: 3px;
+      background: #13141A;
+      border-radius: 2px;
+      position: relative;
+      margin-bottom: 5px;
+    }
+    .ss-yami-slider-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: #476BD7;
+      border-radius: 2px;
+    }
+    .ss-yami-slider-thumb {
+      position: absolute;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #E1E1E1;
+      transform: translate(-50%, -50%);
+    }
+    .ss-yami-btn {
+      background: #3C404D;
+      border-radius: 3px;
+      padding: 2.5px 4px;
+      text-align: center;
+      font-size: 8px;
+      color: #FFFFFF;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Official OBS Bottom Status Bar (LIVE timer on bottom-left, CPU on bottom-right) */
+    .ss-obs-statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px;
+      background: #272A33;
+      border-top: 1px solid #13141A;
+      font-size: 10px;
+      color: #969696;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .ss-status-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      transition: color 0.3s ease;
+    }
+    .ss-status-live i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #5B6273;
+      display: block;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+    .ss-status-live.is-live { color: #E85E75; }
+    .ss-status-live.is-live i {
+      background: #E33B57;
+      box-shadow: 0 0 8px #E33B57;
+    }
+
+    /* Right OBS Dock: Exact Simple Streamer Dock */
+    .ss-dock-shell {
+      background: #141518;
+      border: 1px solid #323540;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .ss-dock-winbar {
+      background: #323540;
+      color: #E1E1E1;
+      font-size: 8.5px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-bottom: 1px solid #1D1F26;
+    }
+    .ss-dock-panel {
+      background: #141518;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      flex: 1;
+    }
+    .ss-dock-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #f2f3f5;
+      padding-bottom: 7px;
+      border-bottom: 1px solid #252830;
+    }
+    .ss-dock-hdr-left { display: flex; align-items: center; gap: 6px; }
+    .ss-dock-field-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #828998;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .ss-dock-input {
+      width: 100%;
+      background: #101114;
+      border: 1px solid #2c303a;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      color: #f2f3f5;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .ss-dock-input:focus,
+    .ss-dock-input.typing {
+      border-color: #4f86f7;
+      box-shadow: 0 0 0 2px rgba(79, 134, 247, 0.18);
+    }
+    .ss-dock-input.muted-text {
+      font-size: 10.5px;
+      color: #cbd5e1;
+      resize: none;
+      line-height: 1.4;
+      min-height: 52px;
+      font-family: inherit;
+    }
+    .ss-dock-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .ss-dock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px;
+      border-radius: 5px;
+      background: #1b1d22;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+    .ss-dock-pill i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+    .ss-dock-pill.off {
+      opacity: 0.42;
+      border-color: #2c303a;
+    }
+    .ss-dock-pill.off i { background: #64748b; }
+    .ss-dock-go {
+      margin-top: auto;
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.12s ease;
+    }
+    .ss-dock-go:hover { background: #1d4ed8; }
+    .ss-dock-go.pressing { transform: scale(0.96); }
+    .ss-dock-go.is-live { background: #dc2626; }
+    .ss-dock-go.is-live:hover { background: #b91c1c; }
+
+    /* Animated Cursor */
+    .ss-cursor {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0;
+      transform: translate(150px, 120px);
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65));
+    }
+
+    /* Revealed Right Side on Go Live: Steady Lines + Compact Platforms (smooth 1.15s reveal) */
+    .ss-outputs-reveal {
+      display: flex;
+      align-items: center;
+      width: 0;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: width 1.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease 0.2s;
+    }
+    .ss-stage-wrap.streaming .ss-outputs-reveal {
+      width: 248px;
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .ss-flow-col {
+      width: 76px;
+      height: 204px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ss-flow-svg { width: 100%; height: 100%; overflow: visible; }
+    .ss-flow-solid {
+      fill: none;
+      stroke-width: 2.25;
+      stroke-linecap: round;
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+      opacity: 0;
+      transition: stroke-dashoffset 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.25s, opacity 0.35s ease 0.25s;
+    }
+    .ss-stage-wrap.streaming .ss-flow-solid.enabled {
+      stroke-dashoffset: 0;
+      opacity: 0.95;
+    }
+    .ss-flow-solid.b2 { transition-delay: 0.35s; }
+    .ss-flow-solid.b3 { transition-delay: 0.45s; }
+    .ss-flow-solid.b4 { transition-delay: 0.55s; }
+
+    .ss-targets-col {
+      width: 172px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ss-target-card.is-hidden {
+      opacity: 0.22;
+      filter: grayscale(1);
+    }
+    .ss-target-card {
+      background: #141720;
+      border: 1px solid #242938;
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 0.35s ease, background 0.35s ease;
+    }
+    .ss-target-card.is-live {
+      background: #171c28;
+      border-color: rgba(52, 211, 153, 0.38);
+    }
+    .ss-target-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .ss-target-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #1c202c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ss-target-name { font-size: 12.5px; font-weight: 700; color: #f1f5f9; }
+    .ss-target-badge {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(220, 38, 38, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      flex-shrink: 0;
+    }
+
+    /* Section Headings & Subtle Dividers */
+    .ss-section {
+      margin-bottom: 64px;
+      padding-top: 56px;
+      border-top: 1px solid #1b202e;
+    }
+    .ss-sec-head { text-align: center; margin-bottom: 28px; }
+    .ss-sec-head h2 {
+      font-size: clamp(24px, 3.2vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+      color: #fff;
+    }
+    .ss-sec-head p {
+      font-size: 15.5px;
+      color: #94a3b8;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    /* 3-Step How It Works */
+    .ss-steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .ss-how-card {
+      background: #12141c;
+      border: 1px solid #232734;
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .ss-how-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #60a5fa;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .ss-how-card h3 { font-size: 16.5px; font-weight: 700; color: #fff; margin: 0 0 6px; }
+    .ss-how-card p { font-size: 14px; color: #94a3b8; margin: 0; line-height: 1.5; }
+
+    /* Native Scroll-Stacking Cards (clean, zero empty void, ultra-minimal copy) */
+    .ss-sticky-stack {
+      max-width: 660px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding-bottom: 16px;
+    }
+    .ss-stack-card {
+      position: sticky;
+      background: #141824;
+      border: 1px solid #283044;
+      border-radius: 16px;
+      padding: 28px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45), 0 18px 40px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(34px) scale(0.96);
+      transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ss-stack-card.in-view {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .ss-stack-card:nth-child(1) { top: 84px; z-index: 1; background: #131722; }
+    .ss-stack-card:nth-child(2) { top: 100px; z-index: 2; background: #151926; }
+    .ss-stack-card:nth-child(3) { top: 116px; z-index: 3; background: #171c2b; }
+    .ss-stack-card:nth-child(4) { top: 132px; z-index: 4; background: #191f30; border-color: rgba(59, 130, 246, 0.4); }
+    .ss-stack-copy h3 {
+      font-size: 21px;
+      font-weight: 800;
+      color: #fff;
+      margin: 0 0 6px;
+      line-height: 1.2;
+    }
+    .ss-stack-copy p {
+      font-size: 14.5px;
+      color: #94a3b8;
+      margin: 0;
+      line-height: 1.45;
+    }
+    .ss-stack-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      background: #0d1018;
+      border: 1px solid #242b3d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    /* Clean, Pixel-Aligned 2-Card Pricing */
+    .ss-pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      max-width: 780px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+    .ss-price-card {
+      background: #12141c;
+      border: 1px solid #232734;
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .ss-price-card.pro {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, #12141c 48%);
+      border-color: rgba(245, 158, 11, 0.45);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    .ss-price-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+    .ss-price-amount {
+      font-size: 36px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.1;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .ss-price-old {
+      font-size: 19px;
+      font-weight: 700;
+      color: #64748b;
+      text-decoration: line-through;
+    }
+    .ss-price-amount small {
+      font-size: 14px;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+    .ss-price-plus {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fbbf24;
+      margin: 18px 0 0;
+    }
+    .ss-price-list {
+      list-style: none;
+      margin: 18px 0 26px;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+    .ss-price-list li {
+      margin: 0;
+      font-size: 14px;
+      color: #d1d5db;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ss-feat-ico {
+      width: 24px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      gap: 3px;
+    }
+    .ss-price-btn {
+      width: 100%;
+      margin-top: auto;
+      height: 52px;
+      padding: 0 20px;
+      border: 1px solid transparent;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+
+    /* Accordion FAQ */
+    .ss-faq-list {
+      max-width: 740px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ss-faq {
+      background: #12141c;
+      border: 1px solid #232734;
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+    .ss-faq summary {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .ss-faq summary::-webkit-details-marker { display: none; }
+    .ss-faq summary::after {
+      content: "+";
+      font-size: 18px;
+      color: #60a5fa;
+      font-weight: 600;
+    }
+    .ss-faq[open] summary::after { content: "−"; }
+    .ss-faq p {
+      margin: 10px 0 0;
+      font-size: 14px;
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 860px) {
+      .ss-hero-line { white-space: normal; }
+      .ss-stage-flex { flex-direction: column; gap: 14px; }
+      .ss-obs-win, .ss-stage-wrap.streaming .ss-obs-win { max-width: 100%; }
+      .ss-outputs-reveal, .ss-stage-wrap.streaming .ss-outputs-reveal { width: 100%; }
+      .ss-flow-col { display: none; }
+      .ss-targets-col { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
+      .ss-obs-workspace, .ss-stage-wrap.streaming .ss-obs-workspace { grid-template-columns: 1fr; }
+      .ss-obs-left { display: none; }
+      .ss-steps-grid, .ss-pricing-grid { grid-template-columns: 1fr; }
+      .ss-stack-card { padding: 22px; }
+    }
+  </style>`;
+
   return layout(
-    'Simple Streamer — Free Multi-Stream Plugin & Remote Dock for OBS Studio',
-    `<div style="text-align: center; margin-bottom: 24px;">
-      <div class="badge">OPEN SOURCE</div>
-      <h1 style="font-size: 40px; margin-bottom: 18px; line-height: 1.45;">
-        Set Your Title & Description Once.
-        <br>
-        Stream to 
-        <span class="platform-badge" title="YouTube">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="#ff0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-          YouTube
-        </span>, 
-        <span class="platform-badge" title="Facebook Live">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="#1877f2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-          Facebook
-        </span>, 
-        <span class="platform-badge" title="Twitch">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="#9146ff"><path d="M2.149 0l-1.612 4.119v16.8h5.9v3.081h3.081l3.08-3.081h4.632l6.219-6.219V0H2.149zm19.231 13.638l-3.693 3.693h-5.228l-3.081 3.081v-3.081H4.632V2.149h16.748v11.489zm-4.632-6.529h-2.149v5.901h2.149V7.109zm-5.9 0H8.699v5.901h2.149V7.109z"/></svg>
-          Twitch
-        </span> &amp; 
-        <span class="platform-badge" title="Kick">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="#53fc18"><path d="M1.333 0h7.62v7.619h3.809V3.81h3.81V0h7.618v11.429h-3.81v3.809h3.81V24h-7.619v-3.81h-3.81v-3.809H8.952V24H1.333V0z"/></svg>
-          Kick
-        </span> 
-        from 
-        <span class="platform-badge" title="OBS Studio">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12,24C5.383,24,0,18.617,0,12S5.383,0,12,0s12,5.383,12,12S18.617,24,12,24z M12,1.109 C5.995,1.109,1.11,5.995,1.11,12C1.11,18.005,5.995,22.89,12,22.89S22.89,18.005,22.89,12C22.89,5.995,18.005,1.109,12,1.109z M6.182,5.99c0.352-1.698,1.503-3.229,3.05-3.996c-0.269,0.273-0.595,0.483-0.844,0.78c-1.02,1.1-1.48,2.692-1.199,4.156 c0.355,2.235,2.455,4.06,4.732,4.028c1.765,0.079,3.485-0.937,4.348-2.468c1.848,0.063,3.645,1.017,4.7,2.548 c0.54,0.799,0.962,1.736,0.991,2.711c-0.342-1.295-1.202-2.446-2.375-3.095c-1.135-0.639-2.529-0.802-3.772-0.425 c-1.56,0.448-2.849,1.723-3.293,3.293c-0.377,1.25-0.216,2.628,0.377,3.772c-0.825,1.429-2.315,2.449-3.932,2.756 c-1.244,0.261-2.551,0.059-3.709-0.464c1.036,0.302,2.161,0.355,3.191-0.011c1.381-0.457,2.522-1.567,3.024-2.935 c0.556-1.49,0.345-3.261-0.591-4.54c-0.7-1.007-1.803-1.717-3.002-1.969c-0.38-0.068-0.764-0.098-1.148-0.134 c-0.611-1.231-0.834-2.66-0.528-3.996L6.182,5.99z"/>
-          </svg>
-          OBS
-        </span>
+    'Simple Streamer — Stream to Every Platform From OBS With One Click',
+    `<!-- 1. HERO: Clean 2-Line Headline -> Realistic OBS Animation -> Subheadline & CTA -->
+    <section class="ss-hero">
+      <h1 class="ss-hero-title">
+        <span class="ss-hero-line">Stream to Every Platform</span>
+        <span class="ss-hero-line">From <svg class="ss-obs-inline-ico" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M12,24C5.383,24,0,18.617,0,12S5.383,0,12,0s12,5.383,12,12S18.617,24,12,24z M12,1.109 C5.995,1.109,1.11,5.995,1.11,12C1.11,18.005,5.995,22.89,12,22.89S22.89,18.005,22.89,12C22.89,5.995,18.005,1.109,12,1.109z M6.182,5.99c0.352-1.698,1.503-3.229,3.05-3.996c-0.269,0.273-0.595,0.483-0.844,0.78c-1.02,1.1-1.48,2.692-1.199,4.156 c0.355,2.235,2.455,4.06,4.732,4.028c1.765,0.079,3.485-0.937,4.348-2.468c1.848,0.063,3.645,1.017,4.7,2.548 c0.54,0.799,0.962,1.736,0.991,2.711c-0.342-1.295-1.202-2.446-2.375-3.095c-1.135-0.639-2.529-0.802-3.772-0.425 c-1.56,0.448-2.849,1.723-3.293,3.293c-0.377,1.25-0.216,2.628,0.377,3.772c-0.825,1.429-2.315,2.449-3.932,2.756 c-1.244,0.261-2.551,0.059-3.709-0.464c1.036,0.302,2.161,0.355,3.191-0.011c1.381-0.457,2.522-1.567,3.024-2.935 c0.556-1.49,0.345-3.261-0.591-4.54c-0.7-1.007-1.803-1.717-3.002-1.969c-0.38-0.068-0.764-0.098-1.148-0.134 c-0.611-1.231-0.834-2.66-0.528-3.996L6.182,5.99z"/></svg>OBS <span class="ss-hero-accent">With One Click</span></span>
       </h1>
-      <p style="font-size: 20px; color: #9ca3af; max-width: 680px; margin: 0 auto 32px;">
-        Stop opening 4 browser tabs just to copy-paste your stream details. Type your title and description once in OBS—Simple Streamer updates every platform and starts your broadcast with one click.
+
+      <!-- Realistic OBS Studio + Interactive Live Fan-Out -->
+      <div class="ss-stage-wrap" id="ssHeroStage" aria-label="Interactive preview of Simple Streamer inside OBS going live to YouTube, Facebook, Twitch, and Kick at once">
+        <div class="ss-stage-flex">
+          <!-- Realistic OBS Studio Window -->
+          <div class="ss-obs-win">
+            <div class="ss-obs-titlebar">
+              <div class="ss-win-dots"><i></i><i></i><i></i></div>
+              <span>OBS</span>
+              <span style="width: 42px;"></span>
+            </div>
+
+            <div class="ss-obs-workspace">
+              <!-- Left: Animated Desktop Stream Preview + Full Yami Bottom Docks -->
+              <div class="ss-obs-left">
+                <div class="ss-obs-canvas-area">
+                  <div class="ss-preview-screen" aria-hidden="true">
+                    <svg class="ss-creator-svg" viewBox="28 16 264 148.5" xmlns="http://www.w3.org/2000/svg">
+                      <defs>
+                        <linearGradient id="ssRoomBg" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#141829" />
+                          <stop offset="60%" stop-color="#0f1220" />
+                          <stop offset="100%" stop-color="#0b0d16" />
+                        </linearGradient>
+                        <radialGradient id="ssKeyLight" cx="50%" cy="46%" r="50%">
+                          <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.22" />
+                          <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
+                        </radialGradient>
+                        <linearGradient id="ssLedStrip" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#6366f1" />
+                          <stop offset="50%" stop-color="#3b82f6" />
+                          <stop offset="100%" stop-color="#06b6d4" />
+                        </linearGradient>
+                      </defs>
+                      <!-- Cozy Studio Room -->
+                      <rect x="0" y="0" width="320" height="180" fill="url(#ssRoomBg)" />
+                      <rect x="0" y="0" width="320" height="180" fill="url(#ssKeyLight)" />
+                      <!-- Wall shelf left -->
+                      <rect x="34" y="46" width="58" height="4" rx="2" fill="#23293d" />
+                      <rect x="42" y="28" width="11" height="18" rx="2" fill="#2b334d" />
+                      <rect x="56" y="32" width="10" height="14" rx="2" fill="#3b4768" />
+                      <circle cx="80" cy="38" r="6.5" fill="#1e3a2f" />
+                      <!-- Acoustic panel right -->
+                      <rect x="234" y="28" width="48" height="54" rx="4" fill="#171c2d" stroke="#232a40" />
+                      <line x1="243" y1="38" x2="273" y2="38" stroke="#22293e" stroke-width="2" />
+                      <line x1="243" y1="50" x2="273" y2="50" stroke="#22293e" stroke-width="2" />
+                      <line x1="243" y1="62" x2="273" y2="62" stroke="#22293e" stroke-width="2" />
+                      <!-- Subtle desk LED strip -->
+                      <rect x="0" y="142" width="320" height="3" fill="url(#ssLedStrip)" opacity="0.55" />
+                      <!-- Chair back -->
+                      <rect x="116" y="84" width="88" height="68" rx="16" fill="#1e2436" stroke="#2d354d" />
+                      <!-- Creator shoulders / hoodie (zoomed in closer) -->
+                      <path d="M98 168 C104 124, 128 110, 160 110 C192 110, 216 124, 222 168 Z" fill="#2563eb" />
+                      <path d="M136 112 L160 130 L184 112" fill="none" stroke="#1d4ed8" stroke-width="3" />
+                      <!-- Creator animated head + headphones -->
+                      <g class="ss-creator-head">
+                        <path d="M134 76 C134 48, 186 48, 186 76" fill="none" stroke="#334155" stroke-width="4.5" stroke-linecap="round" />
+                        <rect x="129" y="70" width="7.5" height="19" rx="3.5" fill="#475569" />
+                        <rect x="183.5" y="70" width="7.5" height="19" rx="3.5" fill="#475569" />
+                        <rect x="151" y="96" width="18" height="17" rx="6" fill="#d9a07b" />
+                        <ellipse cx="160" cy="79" rx="22" ry="25" fill="#e5b18f" />
+                        <path d="M138 74 C139 53, 181 53, 182 74 C176 64, 144 64, 138 74 Z" fill="#1e2230" />
+                        <circle cx="151.5" cy="78" r="2.1" fill="#1e2230" />
+                        <circle cx="168.5" cy="78" r="2.1" fill="#1e2230" />
+                        <ellipse class="ss-creator-mouth" cx="160" cy="91.5" rx="5.2" ry="2.2" fill="#9a5248" />
+                      </g>
+                      <!-- Modern sleek thin aluminum laptop lid peeking in bottom foreground -->
+                      <defs>
+                        <linearGradient id="ssLaptopLid" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#475569" />
+                          <stop offset="12%" stop-color="#2c3446" />
+                          <stop offset="100%" stop-color="#191e2b" />
+                        </linearGradient>
+                      </defs>
+                      <!-- Soft screen glow cast upward -->
+                      <ellipse cx="160" cy="142" rx="52" ry="9" fill="#60a5fa" opacity="0.16" />
+                      <!-- Thin modern laptop lid (partially visible at bottom edge) -->
+                      <rect x="104" y="143" width="112" height="30" rx="5" fill="url(#ssLaptopLid)" stroke="#64748b" stroke-opacity="0.45" stroke-width="1" />
+                      <line x1="109" y1="144.2" x2="211" y2="144.2" stroke="#94a3b8" stroke-opacity="0.35" stroke-width="0.9" />
+                      <circle cx="160" cy="157" r="2.8" fill="#64748b" opacity="0.55" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="ss-obs-bottom-docks" aria-hidden="true">
+                  <div class="ss-yami-dock">
+                    <div class="ss-yami-dock-title">Scenes</div>
+                    <div class="ss-yami-dock-body">
+                      <div class="ss-yami-row sel">Main Camera</div>
+                      <div class="ss-yami-row">Screen Share</div>
+                      <div class="ss-yami-row">BRB Screen</div>
+                    </div>
+                  </div>
+                  <div class="ss-yami-dock">
+                    <div class="ss-yami-dock-title">Sources</div>
+                    <div class="ss-yami-dock-body">
+                      <div class="ss-yami-row sel">Camera 1080p</div>
+                      <div class="ss-yami-row">Mic / Aux</div>
+                      <div class="ss-yami-row">Overlay</div>
+                    </div>
+                  </div>
+                  <div class="ss-yami-dock">
+                    <div class="ss-yami-dock-title">Audio Mixer</div>
+                    <div class="ss-yami-dock-body">
+                      <div class="ss-yami-meter-label"><span>Desktop</span><span id="ssDbDesk">-∞ dB</span></div>
+                      <div class="ss-yami-stereo">
+                        <div class="ss-yami-meter"><div class="ss-yami-meter-fill" id="ssMeterDeskL" style="width: 0%;"></div></div>
+                        <div class="ss-yami-meter"><div class="ss-yami-meter-fill" id="ssMeterDeskR" style="width: 0%;"></div></div>
+                      </div>
+                      <div class="ss-yami-slider"><div class="ss-yami-slider-fill" style="width: 62%;"></div><div class="ss-yami-slider-thumb" style="left: 62%;"></div></div>
+
+                      <div class="ss-yami-meter-label"><span>Mic/Aux</span><span id="ssDbMic">-11.2 dB</span></div>
+                      <div class="ss-yami-stereo">
+                        <div class="ss-yami-meter"><div class="ss-yami-meter-fill" id="ssMeterMicL"></div><div class="ss-yami-meter-peak" id="ssPeakMicL"></div></div>
+                        <div class="ss-yami-meter"><div class="ss-yami-meter-fill" id="ssMeterMicR"></div><div class="ss-yami-meter-peak" id="ssPeakMicR"></div></div>
+                      </div>
+                      <div class="ss-yami-slider"><div class="ss-yami-slider-fill" style="width: 84%;"></div><div class="ss-yami-slider-thumb" style="left: 84%;"></div></div>
+                    </div>
+                  </div>
+                  <div class="ss-yami-dock">
+                    <div class="ss-yami-dock-title">Controls</div>
+                    <div class="ss-yami-dock-body">
+                      <div class="ss-yami-btn">Start Streaming</div>
+                      <div class="ss-yami-btn">Start Recording</div>
+                      <div class="ss-yami-btn">Settings</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: Authentic Interactive Simple Streamer Dock -->
+              <div class="ss-dock-shell">
+                <div class="ss-dock-winbar">Simple Streamer</div>
+                <div class="ss-dock-panel">
+                  <div class="ss-dock-hdr">
+                    <div class="ss-dock-hdr-left">
+                      <img src="/icon.svg" width="15" height="15" alt="" style="border-radius: 3px;" />
+                      <span>Simple Streamer</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="ss-dock-field-label">Stream Title</div>
+                    <input type="text" class="ss-dock-input" id="ssAnimTitleInput" value="" placeholder="Type your stream title…" aria-label="Stream title" />
+                  </div>
+
+                  <div>
+                    <div class="ss-dock-field-label">Description</div>
+                    <textarea rows="3" class="ss-dock-input muted-text" id="ssAnimDescInput" placeholder="Write a short description for your viewers…" aria-label="Stream description"></textarea>
+                  </div>
+
+                  <div class="ss-dock-pills" id="ssDockPills">
+                    <button type="button" class="ss-dock-pill" data-plat="youtube"><i></i>YouTube</button>
+                    <button type="button" class="ss-dock-pill" data-plat="facebook"><i></i>Facebook</button>
+                    <button type="button" class="ss-dock-pill" data-plat="twitch"><i></i>Twitch</button>
+                    <button type="button" class="ss-dock-pill" data-plat="kick"><i></i>Kick</button>
+                  </div>
+
+                  <button type="button" class="ss-dock-go" id="ssAnimGoBtn">
+                    <span id="ssAnimGoText">▶ Start Broadcast</span>
+                  </button>
+
+                  <svg class="ss-cursor" id="ssAnimCursor" viewBox="0 0 24 24" fill="#ffffff" stroke="#0f172a" stroke-width="1.5">
+                    <path d="M4 3l7.2 17.5 2.6-6.2 6.2-2.6L4 3z"></path>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="ss-obs-statusbar">
+              <span class="ss-status-live" id="ssObsLiveStatus"><i></i><span id="ssObsTimer">LIVE: 00:00:00</span></span>
+              <span>CPU: 1.8%, 60.00 fps</span>
+            </div>
+          </div>
+
+          <!-- Revealed on Go Live: Steady Signal Lines + Compact Platforms -->
+          <div class="ss-outputs-reveal">
+            <div class="ss-flow-col" aria-hidden="true">
+              <svg class="ss-flow-svg" viewBox="0 0 76 204" preserveAspectRatio="none">
+                <path class="ss-flow-solid b1 enabled" data-flow="youtube" stroke="#ff2e2e" d="M 0 102 C 34 102, 38 22, 76 22" />
+                <path class="ss-flow-solid b2 enabled" data-flow="facebook" stroke="#1877f2" d="M 0 102 C 34 102, 38 76, 76 76" />
+                <path class="ss-flow-solid b3 enabled" data-flow="twitch" stroke="#9146ff" d="M 0 102 C 34 102, 38 128, 76 128" />
+                <path class="ss-flow-solid b4 enabled" data-flow="kick" stroke="#53fc18" d="M 0 102 C 34 102, 38 182, 76 182" />
+              </svg>
+            </div>
+
+            <div class="ss-targets-col">
+              <div class="ss-target-card" data-ss-target="youtube">
+                <div class="ss-target-left">
+                  <div class="ss-target-icon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#ff2e2e"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                  </div>
+                  <div class="ss-target-name">YouTube</div>
+                </div>
+                <span class="ss-target-badge">● LIVE</span>
+              </div>
+
+              <div class="ss-target-card" data-ss-target="facebook">
+                <div class="ss-target-left">
+                  <div class="ss-target-icon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#1877f2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                  </div>
+                  <div class="ss-target-name">Facebook</div>
+                </div>
+                <span class="ss-target-badge">● LIVE</span>
+              </div>
+
+              <div class="ss-target-card" data-ss-target="twitch">
+                <div class="ss-target-left">
+                  <div class="ss-target-icon">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="#9146ff"><path d="M2.149 0l-1.612 4.119v16.8h5.9v3.081h3.081l3.08-3.081h4.632l6.219-6.219V0H2.149zm19.231 13.638l-3.693 3.693h-5.228l-3.081 3.081v-3.081H4.632V2.149h16.748v11.489zm-4.632-6.529h-2.149v5.901h2.149V7.109zm-5.9 0H8.699v5.901h2.149V7.109z"/></svg>
+                  </div>
+                  <div class="ss-target-name">Twitch</div>
+                </div>
+                <span class="ss-target-badge">● LIVE</span>
+              </div>
+
+              <div class="ss-target-card" data-ss-target="kick">
+                <div class="ss-target-left">
+                  <div class="ss-target-icon">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="#53fc18"><path d="M1.333 0h7.62v7.619h3.809V3.81h3.81V0h7.618v11.429h-3.81v3.809h3.81V24h-7.619v-3.81h-3.81v-3.809H8.952V24H1.333V0z"/></svg>
+                  </div>
+                  <div class="ss-target-name">Kick</div>
+                </div>
+                <span class="ss-target-badge">● LIVE</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="ss-hero-sub">
+        Go live on YouTube, Facebook, Twitch, and Kick at the same time right from OBS. Set your title once, control your stream from your phone, and skip monthly restreaming fees.
       </p>
 
-      <div class="hero-ctas">
-        <div class="cta-row">
-          <a id="primaryDownloadBtn" href="https://github.com/midimahdi/simple-streamer/releases/latest" class="btn btn-primary">
-            ⬇️ Download Free (OBS 28.0+)
-          </a>
-          <a href="https://github.com/midimahdi/simple-streamer" target="_blank" class="btn btn-secondary">
-            ⭐ View on GitHub
-          </a>
-        </div>
+      <div class="ss-hero-cta">
+        <a id="primaryDownloadBtn" href="https://github.com/midimahdi/simple-streamer/releases/latest" class="btn btn-primary">
+          Download Free for OBS
+        </a>
         <div class="sub-download" id="subDownloadOptions">
-          <span>Free & Open Source · For </span>
-          <a href="https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.exe">Windows 10/11 (.exe)</a> · 
-          <a href="https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.dmg">macOS (.dmg)</a> · 
-          <a href="#compatibility">OBS 28.0+</a>
+          <a href="https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.exe">Windows</a> ·
+          <a href="https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.dmg">macOS</a> ·
+          OBS 28+
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Founding 100 Lifetime Pass ($5 One-Time) -->
-    <div class="founding-banner" id="foundingBanner">
-      <div id="foundingSlotLiveText" style="display: inline-block; background: #161a24; border: 1px solid #2d3748; color: #fbbf24; padding: 5px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; margin-bottom: 14px; letter-spacing: 0.2px;">
-        Founding Member Tier · Limited to First 100 Broadcasters
+    <!-- 2. HOW IT WORKS (3 Simple Steps) -->
+    <section class="ss-section">
+      <div class="ss-sec-head">
+        <h2>Ready in 2 Minutes</h2>
+        <p>Lives right inside the OBS Studio you already use.</p>
       </div>
-      <h2 id="foundingHeadline">$5 Lifetime Access (First 100 Streamers)</h2>
-      <p style="max-width: 640px; margin: 0 auto 20px; font-size: 15px; color: #fde68a; line-height: 1.5;">
-        Lock in permanent Pro access for a single \$5 payment. No recurring bills. The first 100 broadcasters get lifetime 1-click broadcast creation, unified titles & descriptions across all 4 platforms, mid-stream title & description updates, and mobile cloud remote.
-      </p>
-      <div style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; align-items: center;">
-        <a id="btnFoundingClaim" href="https://buy.stripe.com/fZuaEXafk39B03W6e85EY02" class="btn btn-gold" style="font-size: 16px; padding: 14px 28px;">
-          ⚡ Claim Lifetime Pass — $5 Once →
-        </a>
-        <a href="https://github.com/midimahdi/simple-streamer/releases/latest" class="btn btn-secondary">
-          Download Free Core
-        </a>
-      </div>
-      <div id="foundingSubtext" style="font-size: 13px; color: #fbbf24; margin-top: 14px; opacity: 0.95;">
-        🔒 Use the same email at Stripe checkout to automatically activate your OBS dock license.
-      </div>
-    </div>
-
-    <!-- Feature Comparison Matrix -->
-    <div class="card" style="padding: 32px 28px; margin-bottom: 36px;">
-      <div style="margin-bottom: 24px; text-align: center;">
-        <h2 style="font-size: 26px; font-weight: 800; margin: 0 0 6px; color: #fff;">Compare Free vs. Pro Tiers</h2>
-        <p style="color: var(--muted); font-size: 15px; margin: 0;">Both tiers share the same core engine: zero re-encoding overhead, zero forced watermarks, and unlimited stream destinations.</p>
-      </div>
-
-      <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse;">
-          <thead>
-            <tr>
-              <th style="width: 48%; text-align: left; padding: 16px 18px; color: #94a3b8; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid var(--border);">Capability</th>
-              <th style="width: 26%; text-align: center; padding: 16px 18px; border-bottom: 2px solid var(--border);">
-                <div style="font-size: 17px; font-weight: 800; color: #fff;">Simple Streamer Free</div>
-              </th>
-              <th style="width: 26%; text-align: center; padding: 16px 18px; background: rgba(59, 130, 246, 0.08); border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); border-left: 1px solid rgba(59, 130, 246, 0.3); border-right: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px 8px 0 0;">
-                <div style="font-size: 17px; font-weight: 800; color: #60a5fa;">Simple Streamer Pro</div>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <!-- Core 4 Decisive Features -->
-            <tr>
-              <td style="padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--border); color: #e2e8f0;">
-                <strong>Title & Description Sync</strong>
-                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Type once in OBS—auto-syncs your title and description when going live</div>
-              </td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); color: #fff; font-size: 13px; font-weight: 700;">Kick & Twitch</td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: rgba(59, 130, 246, 0.04); border-left: 1px solid rgba(59, 130, 246, 0.2); border-right: 1px solid rgba(59, 130, 246, 0.2); color: #60a5fa; font-size: 13px; font-weight: 700;">Kick, Twitch, YouTube & Facebook</td>
-            </tr>
-            <tr>
-              <td style="padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--border); color: #e2e8f0;">
-                <strong>Mid-Stream Title & Description Updates</strong>
-                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Update your title and description while live without opening a browser</div>
-              </td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 16px;">—</td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: rgba(59, 130, 246, 0.04); border-left: 1px solid rgba(59, 130, 246, 0.2); border-right: 1px solid rgba(59, 130, 246, 0.2); color: #34d399; font-size: 18px; font-weight: 700;">✓</td>
-            </tr>
-            <tr>
-              <td style="padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--border); color: #e2e8f0;">
-                <strong>Mobile Phone Remote Control</strong>
-                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Update title and description, monitor preview, and go live from your phone</div>
-              </td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); color: #fff; font-size: 13px;">Local Wi-Fi Only</td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: rgba(59, 130, 246, 0.04); border-left: 1px solid rgba(59, 130, 246, 0.2); border-right: 1px solid rgba(59, 130, 246, 0.2); color: #60a5fa; font-weight: 700;">✓ Wi-Fi + Cellular Cloud</td>
-            </tr>
-            <tr>
-              <td style="padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--border); color: #e2e8f0;">
-                <strong>Multi-Platform Stream Destinations</strong>
-                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Broadcast to multiple platforms at once with zero extra CPU re-encoding</div>
-              </td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); color: #fff; font-size: 13px;">Kick, Twitch & Custom RTMP</td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: rgba(59, 130, 246, 0.04); border-left: 1px solid rgba(59, 130, 246, 0.2); border-right: 1px solid rgba(59, 130, 246, 0.2); color: #60a5fa; font-weight: 700;">✓ Kick, Twitch, YouTube, FB & RTMP</td>
-            </tr>
-          </tbody>
-
-          <!-- Collapsible Detailed Technical Breakdown -->
-          <tbody id="detailedSpecsBody" style="display: none;">
-            <tr>
-              <td style="padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--border); color: #e2e8f0;">
-                <strong>Direct Custom RTMP Ingest</strong>
-                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Stream to any private server or CDN without account dependencies or watermarks</div>
-              </td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); color: #34d399; font-weight: 700;">✓ Unlimited</td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: rgba(59, 130, 246, 0.04); border-left: 1px solid rgba(59, 130, 246, 0.2); border-right: 1px solid rgba(59, 130, 246, 0.2); color: #34d399; font-weight: 700;">✓ Unlimited</td>
-            </tr>
-            <tr>
-              <td style="padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--border); color: #e2e8f0;">
-                <strong>Non-Destructive OBS Profile Restore</strong>
-                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Snapshots & restores your manual OBS settings on teardown</div>
-              </td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); color: #34d399; font-size: 18px;">✓</td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: rgba(59, 130, 246, 0.04); border-left: 1px solid rgba(59, 130, 246, 0.2); border-right: 1px solid rgba(59, 130, 246, 0.2); color: #34d399; font-size: 18px;">✓</td>
-            </tr>
-            <tr>
-              <td style="padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--border); color: #e2e8f0;">
-                <strong>Real-Time Bitrate Telemetry Dock</strong>
-                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Live connection states, output FPS & dropped frame stats</div>
-              </td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); color: #34d399; font-size: 18px;">✓</td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: rgba(59, 130, 246, 0.04); border-left: 1px solid rgba(59, 130, 246, 0.2); border-right: 1px solid rgba(59, 130, 246, 0.2); color: #34d399; font-size: 18px;">✓</td>
-            </tr>
-            <tr>
-              <td style="padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--border); color: #e2e8f0;">
-                <strong>Multi-Rig Setup Sync</strong>
-                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Sync channel presets and targets between streaming PC & laptop</div>
-              </td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px;">Local Storage</td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: rgba(59, 130, 246, 0.04); border-left: 1px solid rgba(59, 130, 246, 0.2); border-right: 1px solid rgba(59, 130, 246, 0.2); color: #60a5fa; font-weight: 700;">✓ Cloud Synced</td>
-            </tr>
-            <tr>
-              <td style="padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--border); color: #e2e8f0;">
-                <strong>Authorized Hardware Workstations</strong>
-                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Simultaneous streaming machines per license</div>
-              </td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); color: #fff; font-weight: 600;">1 Machine</td>
-              <td style="text-align: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: rgba(59, 130, 246, 0.04); border-left: 1px solid rgba(59, 130, 246, 0.2); border-right: 1px solid rgba(59, 130, 246, 0.2); color: #60a5fa; font-weight: 700;">2 Workstations</td>
-            </tr>
-          </tbody>
-
-          <!-- Expand / Collapse Toggle Bar -->
-          <tbody>
-            <tr>
-              <td colspan="3" style="text-align: center; padding: 12px 18px; border-bottom: none; background: rgba(255, 255, 255, 0.02);">
-                <button id="btnToggleDetails" type="button" onclick="toggleDetailedSpecs()" style="background: none; border: none; color: #60a5fa; cursor: pointer; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px;">
-                  <span id="toggleDetailsIcon">↓</span> <span id="toggleDetailsText">Show More</span>
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div style="margin-top: 18px; padding: 12px 16px; background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 8px; font-size: 13px; color: #94a3b8; text-align: left; line-height: 1.5;">
-        <strong style="color: #60a5fa;">💡 Bandwidth Transparency:</strong> 
-        Because Simple Streamer broadcasts directly from your PC without cloud proxy servers, your network sends a direct stream to each platform. We recommend ~6 Mbps upload per 1080p60 destination (e.g., ~12 Mbps upload for 2 platforms, ~24 Mbps upload for 4 platforms).
-      </div>
-    </div>
-
-    <!-- Restream vs Simple Streamer 3-Point Callout Card -->
-    <div class="card" style="padding: 24px 28px; margin-bottom: 36px; border-left: 3px solid var(--accent);">
-      <h2 style="font-size: 20px; font-weight: 800; margin: 0 0 8px; color: #fff;">Why Not Cloud Restreamers (Restream.io / Castr)?</h2>
-      <p style="color: #94a3b8; font-size: 14px; margin: 0 0 20px;">
-        Cloud relay services charge \$228 to \$588/year to take your RTMP stream and relay it through their cloud servers. Simple Streamer keeps your stream direct and local:
-      </p>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
-        <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
-          <div style="color: #60a5fa; font-weight: 700; font-size: 15px; margin-bottom: 6px;">⚡ Direct Platform Ingest</div>
-          <div style="color: #94a3b8; font-size: 13px; line-height: 1.5;">Direct broadcast to YouTube, Twitch & Facebook without adding an intermediate 2–5s cloud relay transcode hop.</div>
+      <div class="ss-steps-grid">
+        <div class="ss-how-card">
+          <div class="ss-how-num">1</div>
+          <h3>Install in 1 Click</h3>
+          <p>Run the Windows or Mac installer to add the Simple Streamer panel inside OBS.</p>
         </div>
-        <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
-          <div style="color: #34d399; font-weight: 700; font-size: 15px; margin-bottom: 6px;">💰 \$228–\$588/yr Saved</div>
-          <div style="color: #94a3b8; font-size: 13px; line-height: 1.5;">Free forever for core streaming or \$5 once for the founding pass, eliminating recurring monthly subscription fees.</div>
+        <div class="ss-how-card">
+          <div class="ss-how-num">2</div>
+          <h3>Connect Your Channels</h3>
+          <p>Sign in once to YouTube, Facebook, Twitch, or Kick and your accounts stay linked.</p>
         </div>
-        <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
-          <div style="color: #f59e0b; font-weight: 700; font-size: 15px; margin-bottom: 6px;">📝 Unified Broadcast Info</div>
-          <div style="color: #94a3b8; font-size: 13px; line-height: 1.5;">Set your title, description, and game category once inside OBS—no more opening 4 separate browser dashboards every stream.</div>
+        <div class="ss-how-card">
+          <div class="ss-how-num">3</div>
+          <h3>Type Once &amp; Go Live</h3>
+          <p>Enter your title once, pick your platforms, and hit Start Broadcast.</p>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Technical Compatibility & Frequently Asked Questions -->
-    <div class="card" id="compatibility" style="margin-bottom: 36px;">
-      <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 20px; color: #fff;">Technical Specifications & FAQ</h2>
-      
-      <div class="faq-item">
-        <div class="faq-question">Which OBS versions and Operating Systems are supported?</div>
-        <div class="faq-answer">
-          Simple Streamer is built for <strong>OBS Studio 28.0 or higher</strong> on <strong>Windows 10/11 (64-bit)</strong> and <strong>macOS (Apple Silicon M1-M4 & Intel)</strong>. Linux broadcasters can run the open-source browser dock natively inside OBS Linux.
+    <!-- 3. SCROLL-STACKING FEATURE CARDS (Minimal, Integrated) -->
+    <section class="ss-section" id="features">
+      <div class="ss-sec-head">
+        <h2>Why use Simple Streamer?</h2>
+      </div>
+
+      <div class="ss-sticky-stack">
+        <div class="ss-stack-card" data-reveal-card>
+          <div class="ss-stack-copy">
+            <h3>Go Live Everywhere in 1 Click</h3>
+            <p>Start streaming to YouTube, Facebook, Twitch, and Kick at the same time.</p>
+          </div>
+          <div class="ss-stack-icon" style="color: #34d399;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"></path></svg>
+          </div>
+        </div>
+
+        <div class="ss-stack-card" data-reveal-card>
+          <div class="ss-stack-copy">
+            <h3>One Title &amp; Description</h3>
+            <p>Type it once in OBS. Edit it live mid-stream without opening browser tabs.</p>
+          </div>
+          <div class="ss-stack-icon" style="color: #60a5fa;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+          </div>
+        </div>
+
+        <div class="ss-stack-card" data-reveal-card>
+          <div class="ss-stack-copy">
+            <h3>No Extra Load on Your Computer</h3>
+            <p>Adding more platforms won't slow down your PC or hurt your stream quality.</p>
+          </div>
+          <div class="ss-stack-icon" style="color: #4ade80;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          </div>
+        </div>
+
+        <div class="ss-stack-card" data-reveal-card>
+          <div class="ss-stack-copy">
+            <h3>Phone Remote</h3>
+            <p>Switch scenes, mute your mic, and start or stop your stream from your phone.</p>
+          </div>
+          <div class="ss-stack-icon" style="color: #a78bfa;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="faq-item">
-        <div class="faq-question">Will Windows SmartScreen or macOS Gatekeeper show a security warning?</div>
-        <div class="faq-answer">
-          As an independent, open-source community tool without an expensive commercial EV code-signing certificate, Windows or macOS may display a standard unrecognized publisher prompt on initial setup. You can safely click <em>"More info → Run anyway"</em> on Windows or right-click <em>"Open"</em> on macOS. Every line of source code is 100% auditable on GitHub.
+    <!-- 4. PIXEL-ALIGNED 2-CARD PRICING (Basic vs Pro) -->
+    <section class="ss-section" id="pricing">
+      <div class="ss-sec-head">
+        <h2>Pricing</h2>
+      </div>
+
+      <div class="ss-pricing-grid">
+        <div class="ss-price-card">
+          <div class="ss-price-name">Basic</div>
+          <div class="ss-price-amount">\$0 <small>/ forever</small></div>
+          <ul class="ss-price-list">
+            <li>
+              <span class="ss-feat-ico">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"></path></svg>
+              </span>
+              <span>1-click go live to Kick, Twitch, YouTube (key) &amp; RTMP</span>
+            </li>
+            <li>
+              <span class="ss-feat-ico">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+              </span>
+              <span>Title &amp; description sync for Kick &amp; Twitch</span>
+            </li>
+            <li>
+              <span class="ss-feat-ico">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+              </span>
+              <span>Phone remote on Wi-Fi</span>
+            </li>
+            <li>
+              <span class="ss-feat-ico">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+              <span>Unlimited destinations, no watermarks</span>
+            </li>
+          </ul>
+          <a href="https://github.com/midimahdi/simple-streamer/releases/latest" class="btn btn-secondary ss-price-btn">
+            Download for Free
+          </a>
+        </div>
+
+        <div class="ss-price-card pro" id="foundingBanner">
+          <div class="ss-price-name">Pro</div>
+          <div class="ss-price-amount" id="foundingHeadline">
+            <span>\$10</span>
+            <small>lifetime</small>
+            <span class="ss-price-old">\$24/yr</span>
+          </div>
+          <div class="ss-price-plus">Everything in Basic, plus:</div>
+          <ul class="ss-price-list">
+            <li>
+              <span class="ss-feat-ico">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="#1877f2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+              </span>
+              <span>1-click go live for Facebook Live</span>
+            </li>
+            <li>
+              <span class="ss-feat-ico">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="#ff2e2e"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="#1877f2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+              </span>
+              <span>Title &amp; description sync for YouTube &amp; Facebook</span>
+            </li>
+            <li>
+              <span class="ss-feat-ico">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+              </span>
+              <span>Edit title &amp; description mid-stream</span>
+            </li>
+            <li>
+              <span class="ss-feat-ico">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+              </span>
+              <span>Phone remote anywhere (Wi-Fi + 4G/5G)</span>
+            </li>
+            <li>
+              <span class="ss-feat-ico">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+              </span>
+              <span>Up to 2 computers</span>
+            </li>
+          </ul>
+          <a id="btnFoundingClaim" href="https://buy.stripe.com/9B6cN59bg8tVcQI1XS5EY03" class="btn btn-gold ss-price-btn">
+            Claim Deal · Only First 50
+          </a>
         </div>
       </div>
+    </section>
 
-      <div class="faq-item">
-        <div class="faq-question">How does Pro license activation work after Stripe checkout?</div>
-        <div class="faq-answer">
-          Enter the same email address at Stripe checkout that you use to log into your Simple Streamer account. Your license activates immediately. When you open your OBS dock or login on the web portal, your Pro status is instantly recognized.
-        </div>
+    <!-- 5. PLAIN-ENGLISH FAQ -->
+    <section class="ss-section" id="compatibility" style="margin-bottom: 24px;">
+      <div class="ss-sec-head">
+        <h2>Quick Questions</h2>
       </div>
-
-      <div class="faq-item">
-        <div class="faq-question">What data touches your cloud versus staying on my local computer?</div>
-        <div class="faq-answer">
-          <strong>Your video bitstream never routes through our servers</strong>—it flows directly from your OBS encoder to YouTube, Twitch, Facebook, and Kick. Platform connection credentials stay stored locally on your PC. Our Cloud Run backend is used strictly to create scheduled YouTube broadcasts, sync your titles and descriptions across platforms, and relay mobile remote commands from your phone.
-        </div>
+      <div class="ss-faq-list">
+        <details class="ss-faq">
+          <summary>How does streaming to multiple platforms work?</summary>
+          <p>Connect your accounts once inside OBS. When you click Start Broadcast, Simple Streamer sends your live video to YouTube, Facebook, Twitch, Kick, and custom RTMP destinations at the same time — without putting extra load on your computer.</p>
+        </details>
+        <details class="ss-faq">
+          <summary>Can I update my stream title and description while I'm live?</summary>
+          <p>Yes. Type your title and description once before going live, and you can edit them anytime mid-stream right inside OBS without opening separate browser tabs for each platform.</p>
+        </details>
+        <details class="ss-faq">
+          <summary>How does the Phone Remote work?</summary>
+          <p>Scan a QR code inside OBS to open the remote in your phone's browser — no app install needed. You can start or stop your stream, switch scenes, mute your mic, and watch a live preview.</p>
+        </details>
+        <details class="ss-faq">
+          <summary>Does it work with my computer and OBS?</summary>
+          <p>Yes. Works on Windows 10/11 and macOS (Apple Silicon &amp; Intel) with OBS Studio 28.0 or newer.</p>
+        </details>
+        <details class="ss-faq">
+          <summary>How much internet speed do I need?</summary>
+          <p>Plan for about 6 Mbps of upload speed per 1080p stream (~12 Mbps for 2 platforms, ~24 Mbps for 4 platforms).</p>
+        </details>
+        <details class="ss-faq">
+          <summary>Why did Windows or Mac show a security warning when installing?</summary>
+          <p>Because it's built by an independent creator, Windows or Mac may show a standard unrecognized-developer prompt the first time. Click <em>More info → Run anyway</em> on Windows, or right-click <em>Open</em> on Mac. Source code is public on <a href="https://github.com/midimahdi/simple-streamer" target="_blank" rel="noopener" style="color: #60a5fa;">GitHub</a>.</p>
+        </details>
+        <details class="ss-faq">
+          <summary>Is my account safe?</summary>
+          <p>Yes. Your video goes straight from OBS to each platform — never through our servers. Connected logins stay stored locally on your computer.</p>
+        </details>
       </div>
-
-      <div class="faq-item">
-        <div class="faq-question">Why is there a paid option if it is open source?</div>
-        <div class="faq-answer">
-          Simple Streamer Core is free and open-source under GPL-2.0. The paid option helps sustain hosted cloud infrastructure: verified Google and Meta API quotas for automated 1-click broadcast creation, multi-platform title and description synchronization, and secure TURN signaling relays for cellular mobile remote control.
-        </div>
-      </div>
-    </div>
-
-    <!-- Quick Architecture Overview -->
-    <div class="card card-highlight">
-      <h2>Built for Streamers, Gamers & Organizations</h2>
-      <p>
-        Simple Streamer is built for creators, gamers, and organizations who want multi-platform reach across YouTube, Twitch, Facebook, and Kick without expensive cloud subscriptions, lag, or complicated multi-PC setups.
-      </p>
-      <ul>
-        <li><strong>Native OBS Integration:</strong> Runs as a dock inside OBS Studio. No separate browser tabs or external software required during your stream.</li>
-        <li><strong>Unified Broadcast Titles & Automation:</strong> Set your stream title, description, and game category once inside OBS. Simple Streamer creates your YouTube broadcast, configures Facebook Live, and sets Twitch and Kick stream info automatically with a single click.</li>
-        <li><strong>Self-Contained Executable:</strong> Packaged as a clean installer for Windows and macOS. Installs with zero manual driver compilation or Python scripts.</li>
-      </ul>
-      <div style="margin-top: 24px;">
-        <a href="https://github.com/midimahdi/simple-streamer" target="_blank" class="btn btn-secondary">
-          Explore Architecture on GitHub →
-        </a>
-      </div>
-    </div>
+    </section>
 
     <script>
       (function() {
-        const btn = document.getElementById('primaryDownloadBtn');
-        const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0 || navigator.userAgent.toUpperCase().indexOf('MAC') >= 0;
-        const isWin = navigator.platform.toUpperCase().indexOf('WIN') >= 0 || navigator.userAgent.toUpperCase().indexOf('WINDOWS') >= 0;
-        
+        // OS-aware primary download button (clean, no file extensions)
+        var btn = document.getElementById('primaryDownloadBtn');
+        var isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0 || navigator.userAgent.toUpperCase().indexOf('MAC') >= 0;
+        var isWin = navigator.platform.toUpperCase().indexOf('WIN') >= 0 || navigator.userAgent.toUpperCase().indexOf('WINDOWS') >= 0;
         if (btn) {
           if (isMac) {
-            btn.innerHTML = '⬇️ Download for macOS (.dmg)';
+            btn.textContent = 'Download Free for macOS';
             btn.href = 'https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.dmg';
           } else if (isWin) {
-            btn.innerHTML = '⬇️ Download for Windows (.exe)';
+            btn.textContent = 'Download Free for Windows';
             btn.href = 'https://github.com/midimahdi/simple-streamer/releases/latest/download/SimpleStreamer-Setup.exe';
           }
         }
 
+        // Live Founding 100 slot counter (Wave 1: First 50 @ $10, Wave 2: Next 50 @ $19, Standard: $24/yr)
         function updateFoundingSlots() {
           fetch('/api/founding-slots')
             .then(function(res) { return res.json(); })
             .then(function(data) {
-              if (data && typeof data.remaining_slots === 'number') {
-                var textEl = document.getElementById('foundingSlotLiveText');
+              if (data && typeof data.claimed_slots === 'number') {
                 var btnEl = document.getElementById('btnFoundingClaim');
-                var subtextEl = document.getElementById('foundingSubtext');
                 var headlineEl = document.getElementById('foundingHeadline');
-
-                if (data.remaining_slots <= 0) {
-                  if (textEl) textEl.innerHTML = 'Founding 100 Passes Sold Out';
-                  if (headlineEl) headlineEl.innerText = 'Founding 100 Lifetime Deal Closed';
+                var claimed = data.claimed_slots;
+                var total = data.total_slots || 100;
+                if (claimed >= total) {
+                  if (headlineEl) headlineEl.innerHTML = '<span>\$24</span><small>/ year</small>';
                   if (btnEl) {
-                    btnEl.className = 'btn btn-secondary';
-                    btnEl.innerText = 'Sold Out ($12/yr Available)';
-                    btnEl.href = '/login';
+                    btnEl.className = 'btn btn-primary ss-price-btn';
+                    btnEl.textContent = 'Get Pro — \$24/yr';
+                    btnEl.href = 'https://buy.stripe.com/28E5kD9bg11t9Ewbys5EY05';
                   }
-                  if (subtextEl) subtextEl.innerText = 'All 100 founding slots claimed. Regular subscription is $12/year.';
-                } else if (data.remaining_slots <= 25) {
-                  if (textEl) textEl.innerHTML = '⚡ Only ' + data.remaining_slots + ' of 100 Founding Passes Remaining';
+                } else if (claimed >= 50) {
+                  var wave2Left = total - claimed;
+                  if (headlineEl) headlineEl.innerHTML = '<span>\$19</span><small>lifetime</small><span class="ss-price-old">\$24/yr</span>';
+                  if (btnEl) {
+                    btnEl.href = 'https://buy.stripe.com/14AcN55Z48tVg2U1XS5EY04';
+                    btnEl.textContent = wave2Left <= 15 ? ('Claim Deal · Only ' + wave2Left + ' Left') : 'Claim Deal · Final 50';
+                  }
                 } else {
-                  if (textEl) textEl.innerHTML = 'Founding Member Tier · Limited to First 100 Broadcasters';
+                  var wave1Left = 50 - claimed;
+                  if (btnEl) {
+                    btnEl.href = 'https://buy.stripe.com/9B6cN59bg8tVcQI1XS5EY03';
+                    btnEl.textContent = wave1Left <= 15 ? ('Claim Deal · Only ' + wave1Left + ' Left') : 'Claim Deal · Only First 50';
+                  }
                 }
               }
             })
-            .catch(function(e) {
-              console.warn('Could not refresh founding slots:', e);
-            });
+            .catch(function() {});
         }
         updateFoundingSlots();
         setInterval(updateFoundingSlots, 20000);
-      })();
 
-      window.toggleDetailedSpecs = function() {
-        var el = document.getElementById('detailedSpecsBody');
-        var text = document.getElementById('toggleDetailsText');
-        var icon = document.getElementById('toggleDetailsIcon');
-        if (!el) return;
-        if (el.style.display === 'none' || el.style.display === '') {
-          el.style.display = 'table-row-group';
-          if (text) text.innerText = 'Show Less';
-          if (icon) icon.innerText = '↑';
-        } else {
-          el.style.display = 'none';
-          if (text) text.innerText = 'Show More';
-          if (icon) icon.innerText = '↓';
+        // Slow, Natural Play-Once OBS Animation -> Stays Live -> Interactive on Stop/Edit
+        var stage = document.getElementById('ssHeroStage');
+        var titleInput = document.getElementById('ssAnimTitleInput');
+        var descInput = document.getElementById('ssAnimDescInput');
+        var goBtn = document.getElementById('ssAnimGoBtn');
+        var goText = document.getElementById('ssAnimGoText');
+        var cursor = document.getElementById('ssAnimCursor');
+        var liveStatus = document.getElementById('ssObsLiveStatus');
+        var obsTimer = document.getElementById('ssObsTimer');
+        var pills = document.querySelectorAll('#ssDockPills .ss-dock-pill');
+        var targets = document.querySelectorAll('[data-ss-target]');
+        var flows = document.querySelectorAll('[data-flow]');
+
+        var sampleTitle = 'Weekly Live Stream — Episode 12';
+        var sampleDesc = 'Welcome to the stream! Drop your questions in the chat and say hi.';
+        var enabledPlats = { youtube: true, facebook: true, twitch: true, kick: true };
+        var liveSec = 0;
+        var timerInterval = null;
+        var timers = [];
+        var isLiveNow = false;
+
+        function clearTimers() {
+          timers.forEach(clearTimeout);
+          timers = [];
+          if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
         }
-      };
+        function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+        function formatTime(s) {
+          var m = Math.floor(s / 60);
+          var r = s % 60;
+          return 'LIVE: 00:' + (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+        }
+        function syncEnabledVisuals() {
+          flows.forEach(function(p) {
+            var key = p.getAttribute('data-flow');
+            p.classList.toggle('enabled', !!enabledPlats[key]);
+          });
+          targets.forEach(function(card) {
+            var key = card.getAttribute('data-ss-target');
+            var on = !!enabledPlats[key];
+            card.classList.toggle('is-hidden', !on);
+            var badge = card.querySelector('.ss-target-badge');
+            if (badge) badge.textContent = on ? '● LIVE' : 'OFF';
+          });
+        }
+        function setLiveVisuals(live) {
+          isLiveNow = live;
+          syncEnabledVisuals();
+          if (stage) stage.classList.toggle('streaming', live);
+          if (liveStatus) liveStatus.classList.toggle('is-live', live);
+          if (goBtn) { goBtn.classList.remove('pressing'); goBtn.classList.toggle('is-live', live); }
+          if (goText) goText.textContent = live ? '■ Stop Broadcast' : '▶ Start Broadcast';
+          if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+          if (live) {
+            liveSec = 0;
+            if (obsTimer) obsTimer.textContent = 'LIVE: 00:00:00';
+            timerInterval = setInterval(function() {
+              liveSec++;
+              if (obsTimer) obsTimer.textContent = formatTime(liveSec);
+            }, 1000);
+          } else {
+            if (obsTimer) obsTimer.textContent = 'LIVE: 00:00:00';
+          }
+          targets.forEach(function(card, idx) {
+            var key = card.getAttribute('data-ss-target');
+            if (live && enabledPlats[key]) {
+              later(function() { card.classList.add('is-live'); }, 350 + idx * 140);
+            } else {
+              card.classList.remove('is-live');
+            }
+          });
+        }
+
+        function stopAutoIntro() {
+          timers.forEach(clearTimeout);
+          timers = [];
+          if (cursor) cursor.style.opacity = '0';
+          if (titleInput) titleInput.classList.remove('typing');
+        }
+
+        if (titleInput) titleInput.addEventListener('focus', stopAutoIntro);
+        if (descInput) descInput.addEventListener('focus', stopAutoIntro);
+        pills.forEach(function(pill) {
+          pill.addEventListener('click', function() {
+            stopAutoIntro();
+            var key = pill.getAttribute('data-plat');
+            enabledPlats[key] = !enabledPlats[key];
+            pill.classList.toggle('off', !enabledPlats[key]);
+            syncEnabledVisuals();
+          });
+        });
+        if (goBtn) {
+          goBtn.addEventListener('click', function() {
+            stopAutoIntro();
+            if (!isLiveNow) {
+              var anyOn = Object.keys(enabledPlats).some(function(k) { return enabledPlats[k]; });
+              if (!anyOn) {
+                enabledPlats.youtube = true;
+                var ytPill = document.querySelector('#ssDockPills .ss-dock-pill[data-plat="youtube"]');
+                if (ytPill) ytPill.classList.remove('off');
+              }
+              if (titleInput && !titleInput.value.trim()) titleInput.value = sampleTitle;
+              if (descInput && !descInput.value.trim()) descInput.value = sampleDesc;
+            }
+            setLiveVisuals(!isLiveNow);
+          });
+        }
+
+        function runIntroOnce() {
+          clearTimers();
+          setLiveVisuals(false);
+          if (titleInput) { titleInput.value = ''; titleInput.classList.add('typing'); }
+          if (descInput) descInput.value = '';
+          if (cursor) { cursor.style.opacity = '0'; cursor.style.transform = 'translate(160px, 110px)'; }
+
+          // 1.1s - 3.3s: Calm, readable typing of stream title
+          for (var i = 1; i <= sampleTitle.length; i++) {
+            (function(len) {
+              later(function() {
+                if (titleInput) titleInput.value = sampleTitle.slice(0, len);
+              }, 1000 + len * 72);
+            })(i);
+          }
+
+          // 3.6s: Description appears
+          later(function() {
+            if (titleInput) titleInput.classList.remove('typing');
+            if (descInput) descInput.value = sampleDesc;
+          }, 3600);
+
+          // 4.6s: Cursor glides gently to Start Broadcast
+          later(function() {
+            if (cursor) {
+              cursor.style.opacity = '1';
+              cursor.style.transform = 'translate(120px, 226px)';
+            }
+          }, 4600);
+
+          // 5.8s: Click press
+          later(function() {
+            if (goBtn) goBtn.classList.add('pressing');
+          }, 5800);
+
+          // 6.1s: Smoothly go LIVE and stay LIVE (no looping reset)
+          later(function() {
+            if (cursor) cursor.style.opacity = '0';
+            setLiveVisuals(true);
+          }, 6150);
+        }
+
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (titleInput) titleInput.value = sampleTitle;
+          if (descInput) descInput.value = sampleDesc;
+          setLiveVisuals(true);
+        } else {
+          runIntroOnce();
+        }
+
+        // Realistic Stereo OBS Audio Mixer (Desktop silent, Mic/Aux active with speech cadence)
+        var mMicL = document.getElementById('ssMeterMicL');
+        var mMicR = document.getElementById('ssMeterMicR');
+        var pMicL = document.getElementById('ssPeakMicL');
+        var pMicR = document.getElementById('ssPeakMicR');
+        var dbMic = document.getElementById('ssDbMic');
+
+        var micEnv = 45, micPeakL = 50, micPeakR = 48;
+        var speechPhase = 0;
+
+        setInterval(function() {
+          speechPhase++;
+          var speaking = (speechPhase % 19) < 14;
+          var targetMic = speaking ? (42 + Math.random() * 38) : (6 + Math.random() * 8);
+          micEnv = micEnv * 0.55 + targetMic * 0.45;
+          var ml = Math.max(4, Math.min(94, micEnv + (Math.random() - 0.5) * 6));
+          var mr = Math.max(4, Math.min(94, micEnv + (Math.random() - 0.5) * 6));
+          micPeakL = ml > micPeakL ? ml : Math.max(ml, micPeakL - 2.2);
+          micPeakR = mr > micPeakR ? mr : Math.max(mr, micPeakR - 2.2);
+
+          if (mMicL) mMicL.style.width = ml.toFixed(1) + '%';
+          if (mMicR) mMicR.style.width = mr.toFixed(1) + '%';
+          if (pMicL) pMicL.style.left = Math.min(96, micPeakL).toFixed(1) + '%';
+          if (pMicR) pMicR.style.left = Math.min(96, micPeakR).toFixed(1) + '%';
+
+          if (dbMic && speechPhase % 3 === 0) {
+            var mDb = (-60 + (ml / 100) * 58).toFixed(1);
+            dbMic.textContent = mDb + ' dB';
+          }
+        }, 110);
+
+        // Scroll-reveal stacking cards one by one as user scrolls
+        var revealCards = document.querySelectorAll('[data-reveal-card]');
+        if ('IntersectionObserver' in window) {
+          var io = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('in-view');
+              } else if (entry.boundingClientRect.top > window.innerHeight * 0.65) {
+                entry.target.classList.remove('in-view');
+              }
+            });
+          }, { threshold: 0.2, rootMargin: '0px 0px -10% 0px' });
+          revealCards.forEach(function(c) { io.observe(c); });
+        } else {
+          revealCards.forEach(function(c) { c.classList.add('in-view'); });
+        }
+      })();
     </script>`,
-    '',
-    'Stream to YouTube, Facebook, Twitch & Kick simultaneously from OBS Studio with 0% extra CPU lag. Free, open-source multi-streaming with phone remote control.',
+    homeExtraHead,
+    'Stream to YouTube, Facebook, Twitch & Kick simultaneously from OBS Studio with one click. Set your title once, control OBS from your phone, and skip monthly restreaming fees.',
     '/'
   );
 }

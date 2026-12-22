@@ -307,7 +307,7 @@ export async function handleRequest(req, res) {
     const hasUpdate = isNewerVersion(release.latestVersion, clientVersion);
     const isTestMode = Boolean(process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_'));
     const testDealUrl = 'https://buy.stripe.com/test_14A4gz2MSbG72c431W5EY00';
-    const liveDealUrl = process.env.STRIPE_PAYMENT_LINK_URL || 'https://buy.stripe.com/fZuaEXafk39B03W6e85EY02';
+    const liveDealUrl = process.env.STRIPE_PAYMENT_LINK_URL || 'https://buy.stripe.com/9B6cN59bg8tVcQI1XS5EY03';
     const standardPricingUrl = process.env.STRIPE_STANDARD_PAYMENT_URL || 'https://simple-streamer.bdjlmn.com#pricing';
 
     // Conditional Pro Deal configuration
@@ -328,12 +328,12 @@ export async function handleRequest(req, res) {
     const proOffer = {
       dealActive: isDealActive,
       expiresAt: dealExpiryStr || null,
-      price: isDealActive ? (process.env.PRO_DEAL_PRICE || '$5') : null,
+      price: isDealActive ? (process.env.PRO_DEAL_PRICE || '$10') : null,
       ctaLabel: isDealActive
-        ? `⚡ Upgrade to Pro (${process.env.PRO_DEAL_PRICE || '$5'} Limited Deal) ↗`
+        ? `⚡ Upgrade to Pro (${process.env.PRO_DEAL_PRICE || '$10'} Lifetime Deal) ↗`
         : '⚡ Upgrade to Pro ↗',
       alertCtaLabel: isDealActive
-        ? `UPGRADE PRO (${process.env.PRO_DEAL_PRICE || '$5'}) ↗`
+        ? `UPGRADE PRO (${process.env.PRO_DEAL_PRICE || '$10'}) ↗`
         : 'UPGRADE PRO ↗',
       paymentUrl: currentPaymentUrl,
     };

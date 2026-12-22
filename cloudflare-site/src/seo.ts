@@ -214,7 +214,7 @@ export const SCHEMA_JSON_LD = {
           "name": "Is Simple Streamer free or paid?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The core multi-streaming plugin is completely free and open source under GPL-2.0. A Pro plan is available for automated broadcast creation and cloud remote control, currently $5 one-time for founding members."
+            "text": "The core multi-streaming plugin is completely free and open source under GPL-2.0. A Pro plan is available for Facebook Live 1-click go-live, YouTube and Facebook title sync, mid-stream edits, and cloud remote control — currently $10 lifetime for the first 50 founding members ($19 lifetime for the next 50, then $24/year)."
           }
         }
       ]
