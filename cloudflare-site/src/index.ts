@@ -276,6 +276,45 @@ ${JSON.stringify(SCHEMA_JSON_LD, null, 2)}
   </script>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (function () {
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      window.ssTrack = function (eventName, params) {
+        var payload = Object.assign({ product: 'simple_streamer', page_host: location.hostname }, params || {});
+        try {
+          window.dataLayer.push(Object.assign({ event: eventName }, payload));
+          gtag('event', eventName, payload);
+          if (typeof window.clarity === 'function') window.clarity('event', eventName);
+        } catch (e) {}
+      };
+
+      var isProd = location.hostname === 'simple-streamer.bdjlmn.com';
+      var isBot = !!(
+        navigator.webdriver ||
+        /HeadlessChrome|Puppeteer|Playwright|PhantomJS|Selenium|bot|crawl|spider|slurp/i.test(navigator.userAgent || '') ||
+        (Array.isArray(navigator.languages) && navigator.languages.length === 0)
+      );
+      var isIgnored = false;
+      try { isIgnored = localStorage.getItem('ga_ignore') === '1'; } catch (e) {}
+      if (!isProd || isBot || isIgnored) return;
+
+      window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      gtag('js', new Date());
+      var g = document.createElement('script');
+      g.async = true;
+      g.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-K4SGL33N';
+      document.head.appendChild(g);
+
+      (function (c, l, a, r, i, t, y) {
+        c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+        t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
+        y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+      })(window, document, 'clarity', 'script', 'zoht13dcrk');
+      try { window.clarity('set', 'site', 'simple-streamer'); } catch (e) {}
+    })();
+  </script>
   ${extraHead}
   <style>
     :root {
@@ -2189,32 +2228,34 @@ function homeHtml(): string {
     .ss-flow-solid.b4 { transition-delay: 0.55s; }
 
     .ss-targets-col {
-      width: 172px;
+      width: 156px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-    }
-    .ss-target-card.is-hidden {
-      opacity: 0.22;
-      filter: grayscale(1);
+      gap: 10px;
     }
     .ss-target-card {
       background: #141720;
       border: 1px solid #242938;
       border-radius: 9px;
-      padding: 8px 10px;
+      padding: 9px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      transition: border-color 0.35s ease, background 0.35s ease;
+      position: relative;
+      transition: border-color 0.35s ease, background 0.35s ease, box-shadow 0.35s ease, opacity 0.3s ease;
     }
     .ss-target-card.is-live {
-      background: #171c28;
-      border-color: rgba(52, 211, 153, 0.38);
+      background: #18141c;
+      border-color: rgba(239, 68, 68, 0.75);
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25), 0 0 16px rgba(239, 68, 68, 0.18);
     }
-    .ss-target-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .ss-target-card.is-hidden {
+      opacity: 0.24;
+      filter: grayscale(1);
+    }
+    .ss-target-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .ss-target-icon {
       width: 24px;
       height: 24px;
@@ -2225,26 +2266,30 @@ function homeHtml(): string {
       justify-content: center;
       flex-shrink: 0;
     }
-    .ss-target-name { font-size: 12.5px; font-weight: 700; color: #f1f5f9; }
-    .ss-target-badge {
-      font-size: 9.5px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(220, 38, 38, 0.18);
-      border: 1px solid rgba(239, 68, 68, 0.55);
-      color: #fca5a5;
+    .ss-target-name { font-size: 13px; font-weight: 700; color: #f1f5f9; white-space: nowrap; }
+    .ss-target-live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #475569;
       flex-shrink: 0;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+    .ss-target-card.is-live .ss-target-live-dot {
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+    }
+    .ss-flow-mobile {
+      display: none;
     }
 
-    /* Section Headings & Subtle Dividers */
+    /* Section Headings & Standard 8px-Grid Spacing */
     .ss-section {
       margin-bottom: 64px;
-      padding-top: 56px;
+      padding-top: 64px;
       border-top: 1px solid #1b202e;
     }
-    .ss-sec-head { text-align: center; margin-bottom: 28px; }
+    .ss-sec-head { text-align: center; margin-bottom: 32px; }
     .ss-sec-head h2 {
       font-size: clamp(24px, 3.2vw, 32px);
       font-weight: 800;
@@ -2263,13 +2308,13 @@ function homeHtml(): string {
     .ss-steps-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      gap: 20px;
     }
     .ss-how-card {
       background: #12141c;
       border: 1px solid #232734;
       border-radius: 14px;
-      padding: 22px;
+      padding: 24px;
     }
     .ss-how-num {
       width: 28px;
@@ -2283,12 +2328,12 @@ function homeHtml(): string {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
-    .ss-how-card h3 { font-size: 16.5px; font-weight: 700; color: #fff; margin: 0 0 6px; }
-    .ss-how-card p { font-size: 14px; color: #94a3b8; margin: 0; line-height: 1.5; }
+    .ss-how-card h3 { font-size: 16.5px; font-weight: 700; color: #fff; margin: 0 0 8px; line-height: 1.3; }
+    .ss-how-card p { font-size: 14px; color: #94a3b8; margin: 0; line-height: 1.55; }
 
-    /* Native Scroll-Stacking Cards (clean, zero empty void, ultra-minimal copy) */
+    /* Native Scroll-Stacking Cards */
     .ss-sticky-stack {
       max-width: 660px;
       margin: 0 auto;
@@ -2302,7 +2347,7 @@ function homeHtml(): string {
       background: #141824;
       border: 1px solid #283044;
       border-radius: 16px;
-      padding: 28px 30px;
+      padding: 28px 32px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -2321,21 +2366,21 @@ function homeHtml(): string {
     .ss-stack-card:nth-child(3) { top: 116px; z-index: 3; background: #171c2b; }
     .ss-stack-card:nth-child(4) { top: 132px; z-index: 4; background: #191f30; border-color: rgba(59, 130, 246, 0.4); }
     .ss-stack-copy h3 {
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 800;
       color: #fff;
-      margin: 0 0 6px;
-      line-height: 1.2;
+      margin: 0 0 8px;
+      line-height: 1.25;
     }
     .ss-stack-copy p {
       font-size: 14.5px;
       color: #94a3b8;
       margin: 0;
-      line-height: 1.45;
+      line-height: 1.5;
     }
     .ss-stack-icon {
-      width: 68px;
-      height: 68px;
+      width: 60px;
+      height: 60px;
       border-radius: 14px;
       background: #0d1018;
       border: 1px solid #242b3d;
@@ -2480,17 +2525,131 @@ function homeHtml(): string {
       line-height: 1.6;
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 960px) {
+      .ss-obs-win { max-width: 100%; }
+      .ss-stage-wrap.streaming .ss-obs-win { max-width: 500px; }
+      .ss-stage-wrap.streaming .ss-outputs-reveal { width: 220px; }
+      .ss-flow-col { width: 60px; }
+      .ss-targets-col { width: 160px; }
+    }
+
+    @media (max-width: 768px) {
+      .container { padding: 20px 0 60px !important; }
+      header { margin-bottom: 24px; padding-bottom: 14px; }
+      .ss-hero { margin-bottom: 48px; }
+      .ss-hero-title { font-size: clamp(26px, 7.2vw, 38px); line-height: 1.18; margin-bottom: 20px; }
       .ss-hero-line { white-space: normal; }
-      .ss-stage-flex { flex-direction: column; gap: 14px; }
-      .ss-obs-win, .ss-stage-wrap.streaming .ss-obs-win { max-width: 100%; }
-      .ss-outputs-reveal, .ss-stage-wrap.streaming .ss-outputs-reveal { width: 100%; }
+      .ss-hero-sub { font-size: 15.5px; margin: 20px auto 20px; }
+      .ss-hero-cta .btn-primary { width: 100%; max-width: 340px; padding: 14px 20px; }
+
+      /* Mobile OBS Animation: Keep 16:9 creator preview on top + Simple Streamer dock below + smooth vertical reveal of 4 platforms */
+      .ss-stage-flex { flex-direction: column; gap: 0; }
+      .ss-obs-win,
+      .ss-stage-wrap.streaming .ss-obs-win {
+        max-width: 100%;
+        width: 100%;
+        flex: none;
+      }
+      .ss-obs-workspace,
+      .ss-stage-wrap.streaming .ss-obs-workspace {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 6px;
+      }
+      .ss-obs-left { display: flex; }
+      .ss-obs-canvas-area { padding: 8px; }
+      .ss-obs-bottom-docks { display: none; }
+      .ss-dock-panel { padding: 12px; gap: 9px; }
+      .ss-dock-input { font-size: 12.5px; padding: 7px 9px; }
+      .ss-dock-input.muted-text { font-size: 11.5px; min-height: 46px; }
+      .ss-dock-pill { font-size: 10.5px; padding: 4px 8px; }
+      .ss-dock-go { padding: 10px 12px; font-size: 13px; }
+      .ss-obs-statusbar { font-size: 9.5px; padding: 5px 10px; }
+
+      /* Smooth vertical signal-line + 4-platform fan-out on mobile (mirrors desktop) */
+      .ss-outputs-reveal {
+        width: 100%;
+        max-height: 0;
+        opacity: 0;
+        margin-top: 0;
+        flex-direction: column;
+        transition: max-height 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease 0.15s;
+      }
+      .ss-stage-wrap.streaming .ss-outputs-reveal {
+        width: 100%;
+        max-height: 160px;
+        opacity: 1;
+      }
       .ss-flow-col { display: none; }
-      .ss-targets-col { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
-      .ss-obs-workspace, .ss-stage-wrap.streaming .ss-obs-workspace { grid-template-columns: 1fr; }
-      .ss-obs-left { display: none; }
-      .ss-steps-grid, .ss-pricing-grid { grid-template-columns: 1fr; }
-      .ss-stack-card { padding: 22px; }
+      .ss-flow-mobile {
+        display: block;
+        width: 100%;
+        height: 40px;
+      }
+      .ss-targets-col {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .ss-target-card {
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 8px 4px;
+        gap: 5px;
+        text-align: center;
+      }
+      .ss-target-left {
+        flex-direction: column;
+        gap: 5px;
+      }
+      .ss-target-name { font-size: 10.5px; }
+      .ss-target-live-dot { display: none; }
+
+      /* Sections & Standard 8px Spacing on Mobile */
+      .ss-section { margin-bottom: 48px; padding-top: 48px; }
+      .ss-sec-head { margin-bottom: 24px; }
+      .ss-sec-head h2 { font-size: 24px; }
+      .ss-sec-head p { font-size: 14.5px; }
+
+      /* How It Works: compact mobile cards */
+      .ss-steps-grid { grid-template-columns: 1fr; gap: 16px; }
+      .ss-how-card { padding: 20px; }
+      .ss-how-num { margin-bottom: 12px; }
+      .ss-how-card h3 { margin-bottom: 6px; }
+
+      /* Why use Simple Streamer: clean vertical cards with proper 14px icon->title & 6px title->desc spacing */
+      .ss-sticky-stack { gap: 16px; padding-bottom: 0; }
+      .ss-stack-card,
+      .ss-stack-card:nth-child(1),
+      .ss-stack-card:nth-child(2),
+      .ss-stack-card:nth-child(3),
+      .ss-stack-card:nth-child(4) {
+        position: static;
+        top: auto;
+        flex-direction: column-reverse;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 20px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+      }
+      .ss-stack-icon { width: 44px; height: 44px; border-radius: 10px; }
+      .ss-stack-icon svg { width: 22px; height: 22px; }
+      .ss-stack-copy h3 { font-size: 17.5px; margin-bottom: 6px; }
+      .ss-stack-copy p { font-size: 14px; line-height: 1.5; }
+
+      /* Pricing on Mobile */
+      .ss-pricing-grid { grid-template-columns: 1fr; gap: 20px; }
+      .ss-price-card { padding: 24px; }
+      .ss-price-amount { font-size: 32px; }
+
+      /* FAQ & Footer on Mobile */
+      .ss-faq-list { gap: 12px; }
+      .ss-faq { padding: 16px; }
+      .ss-faq summary { font-size: 14.5px; }
+      footer { flex-direction: column; text-align: center; gap: 12px; padding: 24px 0 12px; margin-top: 48px; }
+      .footer-links { justify-content: center; gap: 16px; }
     }
   </style>`;
 
@@ -2677,7 +2836,7 @@ function homeHtml(): string {
             </div>
           </div>
 
-          <!-- Revealed on Go Live: Steady Signal Lines + Compact Platforms -->
+          <!-- Revealed on Go Live: Steady Signal Lines (Desktop Horizontal + Mobile Vertical) + Clean Red-Outlined Platform Cards -->
           <div class="ss-outputs-reveal">
             <div class="ss-flow-col" aria-hidden="true">
               <svg class="ss-flow-svg" viewBox="0 0 76 204" preserveAspectRatio="none">
@@ -2685,6 +2844,15 @@ function homeHtml(): string {
                 <path class="ss-flow-solid b2 enabled" data-flow="facebook" stroke="#1877f2" d="M 0 102 C 34 102, 38 76, 76 76" />
                 <path class="ss-flow-solid b3 enabled" data-flow="twitch" stroke="#9146ff" d="M 0 102 C 34 102, 38 128, 76 128" />
                 <path class="ss-flow-solid b4 enabled" data-flow="kick" stroke="#53fc18" d="M 0 102 C 34 102, 38 182, 76 182" />
+              </svg>
+            </div>
+
+            <div class="ss-flow-mobile" aria-hidden="true">
+              <svg class="ss-flow-svg" viewBox="0 0 320 40" preserveAspectRatio="none">
+                <path class="ss-flow-solid b1 enabled" data-flow="youtube" stroke="#ff2e2e" d="M 160 0 C 160 20, 40 16, 40 40" />
+                <path class="ss-flow-solid b2 enabled" data-flow="facebook" stroke="#1877f2" d="M 160 0 C 160 20, 120 16, 120 40" />
+                <path class="ss-flow-solid b3 enabled" data-flow="twitch" stroke="#9146ff" d="M 160 0 C 160 20, 200 16, 200 40" />
+                <path class="ss-flow-solid b4 enabled" data-flow="kick" stroke="#53fc18" d="M 160 0 C 160 20, 280 16, 280 40" />
               </svg>
             </div>
 
@@ -2696,7 +2864,7 @@ function homeHtml(): string {
                   </div>
                   <div class="ss-target-name">YouTube</div>
                 </div>
-                <span class="ss-target-badge">● LIVE</span>
+                <span class="ss-target-live-dot" aria-hidden="true"></span>
               </div>
 
               <div class="ss-target-card" data-ss-target="facebook">
@@ -2706,7 +2874,7 @@ function homeHtml(): string {
                   </div>
                   <div class="ss-target-name">Facebook</div>
                 </div>
-                <span class="ss-target-badge">● LIVE</span>
+                <span class="ss-target-live-dot" aria-hidden="true"></span>
               </div>
 
               <div class="ss-target-card" data-ss-target="twitch">
@@ -2716,7 +2884,7 @@ function homeHtml(): string {
                   </div>
                   <div class="ss-target-name">Twitch</div>
                 </div>
-                <span class="ss-target-badge">● LIVE</span>
+                <span class="ss-target-live-dot" aria-hidden="true"></span>
               </div>
 
               <div class="ss-target-card" data-ss-target="kick">
@@ -2726,7 +2894,7 @@ function homeHtml(): string {
                   </div>
                   <div class="ss-target-name">Kick</div>
                 </div>
-                <span class="ss-target-badge">● LIVE</span>
+                <span class="ss-target-live-dot" aria-hidden="true"></span>
               </div>
             </div>
           </div>
@@ -2965,6 +3133,46 @@ function homeHtml(): string {
           }
         }
 
+        // Conversion & engagement tracking (downloads, checkout, demo, FAQ)
+        function detectOsFromHref(href) {
+          if (!href) return 'releases';
+          if (href.indexOf('.exe') >= 0) return 'windows';
+          if (href.indexOf('.dmg') >= 0) return 'macos';
+          return 'releases';
+        }
+        if (btn) {
+          btn.addEventListener('click', function() {
+            if (window.ssTrack) window.ssTrack('download_click', { os: detectOsFromHref(btn.href), placement: 'hero' });
+          });
+        }
+        document.querySelectorAll('#subDownloadOptions a').forEach(function(a) {
+          a.addEventListener('click', function() {
+            if (window.ssTrack) window.ssTrack('download_click', { os: detectOsFromHref(a.href), placement: 'hero_sub' });
+          });
+        });
+        document.querySelectorAll('#pricing a.btn-secondary').forEach(function(a) {
+          a.addEventListener('click', function() {
+            if (window.ssTrack) window.ssTrack('download_click', { os: detectOsFromHref(a.href), placement: 'pricing_basic' });
+          });
+        });
+        var claimBtn = document.getElementById('btnFoundingClaim');
+        if (claimBtn) {
+          claimBtn.addEventListener('click', function() {
+            var href = claimBtn.getAttribute('href') || '';
+            var tier = href.indexOf('9B6cN59bg8tVcQI1XS5EY03') >= 0 ? 'founding_10'
+              : (href.indexOf('14AcN55Z48tVg2U1XS5EY04') >= 0 ? 'founding_19' : 'annual_24');
+            if (window.ssTrack) window.ssTrack('checkout_click', { tier: tier, placement: 'pricing_pro' });
+          });
+        }
+        document.querySelectorAll('.ss-faq').forEach(function(det) {
+          det.addEventListener('toggle', function() {
+            if (det.open && window.ssTrack) {
+              var q = det.querySelector('summary');
+              window.ssTrack('faq_open', { question: q ? q.textContent.trim().slice(0, 80) : '' });
+            }
+          });
+        });
+
         // Live Founding 100 slot counter (Wave 1: First 50 @ $10, Wave 2: Next 50 @ $19, Standard: $24/yr)
         function updateFoundingSlots() {
           fetch('/api/founding-slots')
@@ -3044,8 +3252,7 @@ function homeHtml(): string {
             var key = card.getAttribute('data-ss-target');
             var on = !!enabledPlats[key];
             card.classList.toggle('is-hidden', !on);
-            var badge = card.querySelector('.ss-target-badge');
-            if (badge) badge.textContent = on ? '● LIVE' : 'OFF';
+            if (!on) card.classList.remove('is-live');
           });
         }
         function setLiveVisuals(live) {
@@ -3092,6 +3299,7 @@ function homeHtml(): string {
             enabledPlats[key] = !enabledPlats[key];
             pill.classList.toggle('off', !enabledPlats[key]);
             syncEnabledVisuals();
+            if (window.ssTrack) window.ssTrack('demo_interact', { action: 'toggle_platform', platform: key, enabled: enabledPlats[key] });
           });
         });
         if (goBtn) {
@@ -3108,6 +3316,7 @@ function homeHtml(): string {
               if (descInput && !descInput.value.trim()) descInput.value = sampleDesc;
             }
             setLiveVisuals(!isLiveNow);
+            if (window.ssTrack) window.ssTrack('demo_interact', { action: isLiveNow ? 'start_broadcast' : 'stop_broadcast' });
           });
         }
 
@@ -3133,11 +3342,13 @@ function homeHtml(): string {
             if (descInput) descInput.value = sampleDesc;
           }, 3600);
 
-          // 4.6s: Cursor glides gently to Start Broadcast
+          // 4.6s: Cursor glides directly to Start Broadcast center (works on mobile, tablet & desktop)
           later(function() {
-            if (cursor) {
+            if (cursor && goBtn) {
+              var cx = Math.round(goBtn.offsetLeft + goBtn.offsetWidth * 0.52);
+              var cy = Math.round(goBtn.offsetTop + goBtn.offsetHeight * 0.55);
               cursor.style.opacity = '1';
-              cursor.style.transform = 'translate(120px, 226px)';
+              cursor.style.transform = 'translate(' + cx + 'px, ' + cy + 'px)';
             }
           }, 4600);
 
