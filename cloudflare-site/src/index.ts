@@ -1,4 +1,4 @@
-import { ICON_SVG, ICON_192_PNG_BASE64, ICON_512_PNG_BASE64, base64ToBytes } from './assets';
+import { ICON_SVG, ICON_192_PNG_BASE64, ICON_512_PNG_BASE64, OG_IMAGE_JPG_BASE64, base64ToBytes } from './assets';
 import { ROBOTS_TXT, SITEMAP_XML, LLMS_TXT, LLMS_FULL_TXT, SCHEMA_JSON_LD } from './seo';
 
 const CLOUD_RUN_ORIGIN = 'https://mosque-stream-orchestrator-259167398353.europe-west1.run.app';
@@ -72,6 +72,15 @@ export default {
       return new Response(ICON_SVG, {
         headers: {
           'Content-Type': 'image/svg+xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=604800, immutable',
+        },
+      });
+    }
+
+    if (pathname === '/og-image.jpg') {
+      return new Response(base64ToBytes(OG_IMAGE_JPG_BASE64), {
+        headers: {
+          'Content-Type': 'image/jpeg',
           'Cache-Control': 'public, max-age=604800, immutable',
         },
       });
@@ -258,17 +267,17 @@ function layout(
   <meta property="og:site_name" content="Simple Streamer" />
   <meta property="og:title" content="${escapeAttr(pageTitle)}" />
   <meta property="og:description" content="${escapeAttr(pageDesc)}" />
-  <meta property="og:image" content="https://simple-streamer.bdjlmn.com/icon.png" />
-  <meta property="og:image:width" content="512" />
-  <meta property="og:image:height" content="512" />
-  <meta property="og:image:alt" content="Simple Streamer OBS Multi-Stream Plugin Logo" />
+  <meta property="og:image" content="https://simple-streamer.bdjlmn.com/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Simple Streamer — Stream to Every Platform From OBS With One Click" />
 
   <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:url" content="${canonicalUrl}" />
   <meta name="twitter:title" content="${escapeAttr(pageTitle)}" />
   <meta name="twitter:description" content="${escapeAttr(pageDesc)}" />
-  <meta name="twitter:image" content="https://simple-streamer.bdjlmn.com/icon.png" />
+  <meta name="twitter:image" content="https://simple-streamer.bdjlmn.com/og-image.jpg" />
 
   <!-- Google Search Structured Data (JSON-LD) -->
   <script type="application/ld+json">

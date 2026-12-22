@@ -148,15 +148,22 @@ export const SCHEMA_JSON_LD = {
       "offers": [
         {
           "@type": "Offer",
-          "name": "Community Free Edition",
+          "name": "Basic (Free Forever)",
           "price": "0.00",
           "priceCurrency": "USD",
           "availability": "https://schema.org/InStock"
         },
         {
           "@type": "Offer",
-          "name": "Founding Pro Lifetime Pass",
-          "price": "5.00",
+          "name": "Pro Lifetime Deal (First 50)",
+          "price": "10.00",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/LimitedAvailability"
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro Annual",
+          "price": "24.00",
           "priceCurrency": "USD",
           "availability": "https://schema.org/InStock"
         }
