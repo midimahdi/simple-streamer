@@ -636,7 +636,7 @@ function updateTextDirection(input) {
  * Application Version & Update Checker
  * -------------------------------------------------------------
  */
-const CURRENT_VERSION = '1.0.3';
+const CURRENT_VERSION = '1.0.4';
 
 function isNewerSemver(remote, local) {
   if (!remote || !local) return false;

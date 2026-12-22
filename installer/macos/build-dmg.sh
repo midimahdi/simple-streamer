@@ -47,7 +47,7 @@ OBS_DIR="${USER_HOME}/Library/Application Support/obs-studio"
 PLUGINS_DIR="${OBS_DIR}/plugins"
 CONFIG_DIR="${OBS_DIR}/plugin_config/simple-streamer"
 USER_INI="${OBS_DIR}/user.ini"
-DOCK_URL="http://127.0.0.1:45455/dock"
+DOCK_URL="https://simple-streamer.bdjlmn.com/dock"
 
 mkdir -p "${BIN_DIR}" "${USER_HOME}/Library/LaunchAgents" "${PLUGINS_DIR}" "${CONFIG_DIR}"
 

@@ -819,7 +819,7 @@ static void handle_client(int client_fd, struct sockaddr_in client_addr) {
                     }
                     NSMutableDictionary *respDict = [NSMutableDictionary dictionaryWithDictionary:@{
                         @"ok": @YES,
-                        @"bridgeVersion": @"1.0.3",
+                        @"bridgeVersion": @"1.0.4",
                         @"obsOnline": @(obsOnline),
                         @"machineName": mName,
                         @"machineId": mGuid,
@@ -1076,6 +1076,13 @@ static void handle_client(int client_fd, struct sockaddr_in client_addr) {
                                        "Content-Type: application/json\r\n"
                                        "Content-Length: 15\r\n\r\n"
                                        "{\"status\":\"ok\"}";
+                    write_all(client_fd, resp, strlen(resp));
+                } else if ([urlPath isEqualToString:@"/dock"] || [urlPath isEqualToString:@"/dock/"] || [urlPath isEqualToString:@"/dock/index.html"] || [urlPath hasPrefix:@"/dock?"]) {
+                    const char *resp = "HTTP/1.1 302 Found\r\n"
+                                       "Location: https://simple-streamer.bdjlmn.com/dock\r\n"
+                                       "Cache-Control: no-cache, no-store, must-revalidate\r\n"
+                                       "Connection: close\r\n"
+                                       "Content-Length: 0\r\n\r\n";
                     write_all(client_fd, resp, strlen(resp));
                 } else if (try_serve_static_file(client_fd, urlPath, isHead)) {
                     // Static file served successfully

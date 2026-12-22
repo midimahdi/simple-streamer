@@ -5,13 +5,13 @@
 [Setup]
 AppId={{8D6B4A2E-5C3F-4B8E-9A1D-7E3F2B1A09C4}
 AppName=Simple Streamer
-AppVersion=1.0.3
-AppVerName=Simple Streamer 1.0.3
+AppVersion=1.0.4
+AppVerName=Simple Streamer 1.0.4
 AppPublisher=MAHDI DIGITAL LLC
 AppPublisherURL=https://simple-streamer.bdjlmn.com
 AppSupportURL=https://github.com/midimahdi/simple-streamer/issues
 AppUpdatesURL=https://github.com/midimahdi/simple-streamer/releases/latest
-VersionInfoVersion=1.0.3.0
+VersionInfoVersion=1.0.4.0
 VersionInfoCompany=MAHDI DIGITAL LLC
 VersionInfoDescription=Simple Streamer Multi-Output Plugin & Control Dock Installer
 DefaultDirName={localappdata}\SimpleStreamer

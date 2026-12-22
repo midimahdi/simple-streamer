@@ -32,7 +32,7 @@
 
 #define BRIDGE_PORT 45455
 #define DISCOVER_PORT 45456
-#define BRIDGE_VERSION "1.0.3"
+#define BRIDGE_VERSION "1.0.4"
 #define MAX_REQ_BYTES (4 * 1024 * 1024)
 
 static CRITICAL_SECTION g_state_lock;
@@ -623,7 +623,7 @@ static void set_update_status(const char *st, const char *msg) {
 static BOOL winhttp_download_buffer(const WCHAR *host, const WCHAR *path, unsigned char **out_buf, size_t *out_len, size_t max_bytes) {
     *out_buf = NULL;
     *out_len = 0;
-    HINTERNET hSession = WinHttpOpen(L"SimpleStreamerBridge/1.0.3", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    HINTERNET hSession = WinHttpOpen(L"SimpleStreamerBridge/1.0.4", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!hSession) return FALSE;
     DWORD redir = WINHTTP_OPTION_REDIRECT_POLICY_ALWAYS;
     WinHttpSetOption(hSession, WINHTTP_OPTION_REDIRECT_POLICY, &redir, sizeof(redir));

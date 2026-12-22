@@ -15,7 +15,7 @@ PLIST_PATH="$HOME/Library/LaunchAgents/com.bdjlmn.simple-streamer.plist"
 OBS_DIR="$HOME/Library/Application Support/obs-studio"
 USER_INI="$OBS_DIR/user.ini"
 DOCK_TITLE="Simple Streamer"
-DOCK_URL="http://127.0.0.1:45455/dock"
+DOCK_URL="https://simple-streamer.bdjlmn.com/dock"
 
 echo ""
 echo "=========================================================="
@@ -139,10 +139,18 @@ if match:
     except Exception:
         docks = []
 
-# Check if Simple Streamer already present
-existing = [d for d in docks if d.get('title') == '$DOCK_TITLE']
-if not existing:
+# Check if Simple Streamer already present and migrate URL if outdated
+updated = False
+for d in docks:
+    if d.get('title') == '$DOCK_TITLE':
+        if d.get('url') != '$DOCK_URL':
+            d['url'] = '$DOCK_URL'
+            updated = True
+if not any(d.get('title') == '$DOCK_TITLE' for d in docks):
     docks.append({'title': '$DOCK_TITLE', 'url': '$DOCK_URL'})
+    updated = True
+
+if updated:
     new_line = 'ExtraBrowserDocks=' + json.dumps(docks)
     if match:
         content = re.sub(pattern, new_line, content)
@@ -154,9 +162,9 @@ if not existing:
             content += '\n[BasicWindow]\n' + new_line + '\n'
     with open(ini_path, 'w', encoding='utf-8') as f:
         f.write(content)
-    print('   ✓ Added Simple Streamer dock to OBS configuration.')
+    print('   ✓ Configured Simple Streamer dock in OBS configuration.')
 else:
-    print('   ✓ Simple Streamer dock already registered in OBS.')
+    print('   ✓ Simple Streamer dock already up to date in OBS.')
 "
 else
     echo "⚠️  OBS configuration ($USER_INI) not found yet."
